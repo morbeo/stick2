@@ -1,6 +1,6 @@
 # Drift checks
 
-A weekly automated review opens one GitHub issue labelled `drift` listing anything below that has slipped. If an open `drift` issue already exists it is updated instead of a new one being opened. Edit this file to change what gets checked.
+A weekly automated review opens a GitHub issue labelled `drift` listing anything below that has slipped. Each run opens a new issue titled "Drift check YYYY-MM-DD", links the previous one and closes older open `drift` issues. Edit this file to change what gets checked.
 
 ## Workflows (`.github/workflows/`, `.github/actions/`)
 - Named `<Area> · <what>`; every job and step has a `name`; `run-name` set.
