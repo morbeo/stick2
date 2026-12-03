@@ -7,8 +7,7 @@ run(`var fake = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.to
   var cv = { width: 900, height: 600, style: {}, dataset: {}, getContext: () => fake() }, $ = () => cv, app = { loop: true, mode: 'play' },
   layFlag = (o, k) => { o[k] = false; }, creator = { expOn: false, exp: {} }, fuzzy = (q, s) => s.includes(q);`);
 const { srcFile, expand } = require('../../tools/lib/engine');
-// lab-data.js is measured here; the DOM-heavy rest is the browser smoke test's (BROWSER in tools/dev/coverage-check.js), so it runs unnamed
-for (const f of expand(['lab'])) require('vm').runInContext(require('fs').readFileSync(srcFile(f), 'utf8'), ctx, f === 'editor/lab-data' ? { filename: srcFile(f) } : {});
+for (const f of expand(['lab'])) require('vm').runInContext(require('fs').readFileSync(srcFile(f), 'utf8'), ctx, { filename: srcFile(f) });
 const js = src => JSON.parse(run(`JSON.stringify((() => { ${src} })())`));
 
 test('lab: the tables a tab is built from', () => {
