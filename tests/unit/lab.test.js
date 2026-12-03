@@ -49,6 +49,10 @@ test('lab: plotKind picks a cell graph from the swept variable', () => {
     ['spring', 'ease', 'stop', 'move', 'health', 'angle', 'scope']);
 });
 
+test('lab: plotKind keeps a plot picked by its own name', () => {
+  assert.deepEqual(js(`return ['spring', 'ease', 'stop', 'move'].map(plotKind);`), ['spring', 'ease', 'stop', 'move']);
+});
+
 test('lab: axisValues spreads a range over the slider steps, takes options, booleans, combo fx and scenario rows', () => {
   const r = js(`const k = Object.keys(SPEC).find(k => typeof SPEC[k].v === 'number' && SPEC[k].step), s = SPEC[k];
     const b = Object.keys(SPEC).find(k => typeof SPEC[k].v === 'boolean'), o = Object.keys(SPEC).find(k => SPEC[k].opts);
