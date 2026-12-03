@@ -8,7 +8,7 @@ const GROUP = {
   stop: ['hitstop', 'hitstopAtk', 'hitstopFin', 'hitstopDecay', 'hitstopBudget', 'hitShake'],
   move: ['maxSpeed', 'accel', 'decel', 'jumpVel', 'gravity', 'jumpSquat'],
 };
-const plotKind = k => SCOPE_SERIES[k] ? k : Object.keys(GROUP).find(g => GROUP[g].includes(k)) || 'scope';
+const plotKind = k => SCOPE_SERIES[k] || GROUP[k] ? k : Object.keys(GROUP).find(g => GROUP[g].includes(k)) || 'scope';
 const PRESET_TIPS = {
   raw: 'No tween, no spring, no juice: poses snap from key to key.',
   tweened: 'Keyframes eased, no spring, no juice.',
