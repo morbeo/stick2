@@ -8,6 +8,7 @@ const FULL = ['engine/brain', 'engine/checks', 'engine/core', 'engine/effects', 
   'net/netmatch', 'net/netplay', 'editor/tracker', 'ui/sound', 'ui/panelstate',
   'engine/rig', 'engine/rig-pose', 'engine/rig-chars', 'net/names', 'engine/replay-movie', 'engine/replay-panel',
   'engine/inputs', 'engine/combos', 'ui/keys', 'ui/gamepad', 'ui/embed-schema', 'ui/embed-presets', 'engine/clip', 'engine/rig-draw', 'engine/replay-timeline', 'engine/breed', 'editor/studio-diff',
+  'editor/lab-data', 'editor/lab', 'editor/lab-draw', 'editor/lab-ctx', 'editor/lab-input',
   // every character file (not the shared _kit), so a new one joins on arrival
   ...fs.readdirSync(path.join(ROOT, 'src', 'engine', 'chars')).filter(f => /^[a-z]\w*\.js$/.test(f)).map(f => `engine/chars/${f.slice(0, -3)}`)];
 
@@ -29,7 +30,7 @@ for (const line of fs.readFileSync(lcov, 'utf8').split('\n')) {
 // files no unit test loads count as not run at all and fail the gate, so a new module can't slip in untested; the DOM-heavy
 // panels below are left to the browser smoke test (npm run test:browser) instead. A new file goes in a test or in this list
 const BROWSER = ['build', 'editor/compare', 'editor/creator', 'editor/creator-bones', 'editor/creator-stats', 'editor/files', 'editor/fxlab', 'editor/gridlab',
-  'editor/lab', 'editor/labpanel', 'editor/matrix', 'editor/propedit', 'editor/shotedit', 'editor/soundlab', 'editor/studio', 'net/netui',
+  'editor/labpanel', 'editor/matrix', 'editor/propedit', 'editor/shotedit', 'editor/soundlab', 'editor/studio', 'net/netui',
   'ui/app', 'ui/bridge', 'ui/docs', 'ui/embed', 'ui/kitchensink', 'ui/layout', 'ui/palette', 'ui/touch', 'ui/ui', 'ui/welcome'];
 const SRC = path.join(ROOT, 'src'), unloaded = [];
 for (const f of fs.readdirSync(SRC, { recursive: true }).filter(f => f.endsWith('.js')).map(f => f.replace(/\\/g, '/').replace(/\.js$/, ''))) {
