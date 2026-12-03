@@ -1,12 +1,14 @@
 // the lab (src/editor/lab*.js) without a page: its tables, its view questions (labIs and friends), the cell layout and
 // hit tests, the swept values, the play picks and shields, and the scenario grouping and tips, pinned as they are
 const test = require('node:test'), assert = require('node:assert/strict'), load = require('./load');
-const { run } = load([...require('../../tools/lib/engine').ENGINE, 'scenarios']);
+const { run, ctx } = load([...require('../../tools/lib/engine').ENGINE, 'scenarios']);
 run(require('./ui-stub'));
 run(`var fake = () => new Proxy(function () {}, { get: (t, k) => k === Symbol.toPrimitive ? () => 0 : fake(), set: () => true, apply: () => fake() });
   var cv = { width: 900, height: 600, style: {}, dataset: {}, getContext: () => fake() }, $ = () => cv, app = { loop: true, mode: 'play' },
   layFlag = (o, k) => { o[k] = false; }, creator = { expOn: false, exp: {} }, fuzzy = (q, s) => s.includes(q);`);
-run(require('fs').readFileSync(require('../../tools/lib/engine').srcFile('editor/lab'), 'utf8'));
+const { srcFile, expand } = require('../../tools/lib/engine');
+// lab-data.js is measured here; the DOM-heavy rest is the browser smoke test's (BROWSER in tools/dev/coverage-check.js), so it runs unnamed
+for (const f of expand(['lab'])) require('vm').runInContext(require('fs').readFileSync(srcFile(f), 'utf8'), ctx, f === 'editor/lab-data' ? { filename: srcFile(f) } : {});
 const js = src => JSON.parse(run(`JSON.stringify((() => { ${src} })())`));
 
 test('lab: the tables a tab is built from', () => {
