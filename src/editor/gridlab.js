@@ -116,7 +116,7 @@ const gridFocus = {
   looks: k => { fxState.sel = k; fxState.zoom = true; setMode('fx'); },
   tracks: k => { trackSel = k; setMode('tracker'); },
 };
-// named gridItemLink, not gridLink: src/editor/lab.js already has an unrelated function gridLink (a CSS-grid settings row) -
+// named gridItemLink, not gridLink: src/editor/labpanel.js already has an unrelated function gridLink (a CSS-grid settings row) -
 // top-level consts/functions across script tags share one global scope, so reusing that name would throw at load
 const gridItemLink = {
   characters: k => toolLink('character', null, { char: k }),

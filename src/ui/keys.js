@@ -134,7 +134,7 @@ function keysContent() {
   const groups = [...new Set(ACTIONS.map(a => a[1]))], clash = keyClashes();
   const CLASH = ' · shares its key with another action in the same context: only the first one fires';
   const where = g => g === 'fight' ? 'in a fight (play)' : CTX_OF[g] ? 'in the editor modes' : 'everywhere; a letter takes ⇧ in a fight';
-  // fuzzy on the name (an action's id), plain substring on its tip, same split as the settings search (lab.js configPanel)
+  // fuzzy on the name (an action's id), plain substring on its tip, same split as the settings search (labpanel.js configPanel)
   const match = (name, tip) => { const q = keysQuery.trim().toLowerCase(); return !q || fuzzy(q, name) || (tip || '').toLowerCase().includes(q); };
 
   // one collapsible group per ACTIONS group (subFold, ui.js); rows keep their action and tip so the search box can filter them
