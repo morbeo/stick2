@@ -208,7 +208,7 @@ const netScore = (st, id) => { const c = st.score?.[id]; return c?.wins ? ` · $
 const netRelay = (k, p1, p2, hash) => net.feed?.push(k, p1, p2, hash);
 // a finished fight (this one, or one from a server's replays) played again in the play tab, as a replay
 function netWatchAgain(r) {
-  try { r = readReplay(JSON.parse(JSON.stringify(r))); } catch (e) { net.err = e.message; return netDraw(); }
+  try { r = readReplay(clone(r)); } catch (e) { net.err = e.message; return netDraw(); }
   net.match = null;
   lab.playback = r; lab.branch = null; app.paused = false;
   if (!inLab('play')) setMode('play'); else build();
