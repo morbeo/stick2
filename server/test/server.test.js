@@ -1,22 +1,9 @@
 // the dedicated server (server/): HTTP routes, the relay's rooms, limits, the drain, and a real lobby + match through it
 const test = require('node:test'), assert = require('node:assert/strict');
 const { Relay } = require('../relay');
-const { start, config } = require('../server');
+const { boot, get, client, until } = require('./helpers');
 const engine = require('../../tools/lib/engine');
 
-const boot = (env = {}) => start(config({ PORT: '0', HOST: '127.0.0.1', LOG_LEVEL: 'quiet', DRAIN_TIMEOUT: '1', ...env }));
-const get = (s, p, headers = {}) => fetch(`http://127.0.0.1:${s.port}${p}`, { headers });
-// a client: its messages queue up; next(t) waits for the next one (of type t)
-function client(s) {
-  const ws = new WebSocket(`ws://127.0.0.1:${s.port}/ws`), got = [], waiting = [];
-  ws.onmessage = e => { const m = JSON.parse(e.data); const w = waiting.findIndex(x => !x.t || x.t === m.t); if (w >= 0) waiting.splice(w, 1)[0].done(m); else got.push(m); };
-  const c = {
-    ws, send: m => ws.send(JSON.stringify(m)),
-    next: t => { const i = got.findIndex(m => !t || m.t === t); if (i >= 0) return Promise.resolve(got.splice(i, 1)[0]); return new Promise(done => waiting.push({ t, done })); },
-    closed: new Promise(done => { ws.onclose = e => done(e); }),
-  };
-  return c;
-}
 const quiet = async (s, fn) => { try { await fn(); } finally { await s.stop(); } };
 
 test('health, rooms, metrics and the game\'s static files; server files stay hidden', async () => {
@@ -159,7 +146,6 @@ test('a real lobby and match through the server: both sides fight the same fight
     host.ready(); guest.ready();
     await new Promise(r => setTimeout(r, 100));
     host.start();
-    const until = (fn, ms = 5000) => new Promise((done, fail) => { const t0 = Date.now(), t = setInterval(() => { if (fn()) { clearInterval(t); done(); } else if (Date.now() - t0 > ms) { clearInterval(t); fail(new Error('timed out')); } }, 5); });
     await until(() => host.phase === 'match' && guest.phase === 'match');
     const header = ev.host.find(e => e.phase === 'match').header;
     matches.host = new NetMatch({ header, side: 0, send: m => host.matchSend(m) });
@@ -278,7 +264,6 @@ test('a host leaves a room with guests: the longest-staying guest hosts it now, 
   const s = await boot();
   await quiet(s, async () => {
     const url = run('netServerUrl')(`127.0.0.1:${s.port}`), Lobby = run('Lobby'), ev = [];
-    const until = (fn, ms = 5000) => new Promise((done, fail) => { const t0 = Date.now(), t = setInterval(() => { if (fn()) { clearInterval(t); done(); } else if (Date.now() - t0 > ms) { clearInterval(t); fail(new Error('timed out')); } }, 5); });
     const host = new Lobby({ role: 'host', name: 'hana' });
     let room; const hl = run('netServerHost')(host, url, { room: r => { room = r; }, isPublic: true, WS: WebSocket });
     await until(() => room);
@@ -304,7 +289,6 @@ test('quick match through the server: two players queue, one side opens the room
   const s = await boot();
   await quiet(s, async () => {
     const url = run('netServerUrl')(`127.0.0.1:${s.port}`), Lobby = run('Lobby'), got = { amy: [], bob: [] };
-    const until = (fn, ms = 5000) => new Promise((done, fail) => { const t0 = Date.now(), t = setInterval(() => { if (fn()) { clearInterval(t); done(); } else if (Date.now() - t0 > ms) { clearInterval(t); fail(new Error('timed out')); } }, 5); });
     const q = n => run('netServerQuick')(url, n, { device: 'dev-' + n, WS: WebSocket, on: { queued: m => got[n].push(['queued', m.waiting]), matched: m => got[n].push(['matched', m]) } });
     q('amy'); await until(() => got.amy.length);
     q('bob');
