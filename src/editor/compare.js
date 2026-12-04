@@ -29,10 +29,10 @@ function cmpFile(side, then) {
 }
 // compare… in the import menu and ⌘K: the current settings against a file, over the experiment tab
 function compareFile() { cmpFile('b', () => { cmp.a = { name: 'current' }; openCompare(); }); }
-function openCompare() { if (mode() !== labMode || lab.mode !== 'experiment') setMode('experiment'); openStage('compare'); }
+function openCompare() { if (!inLab('experiment')) setMode('experiment'); openStage('compare'); }
 // the A or B button: the current settings, a preset or a file; the experiment tab's compare cells follow
 function cmpSource(side) {
-  const S = side.toUpperCase(), set = s => { cmp[side] = s; if (lab.mode === 'experiment' && lab.kind === 'compare') build(); panels(); };
+  const S = side.toUpperCase(), set = s => { cmp[side] = s; if (labIs('experiment', 'compare')) build(); panels(); };
   const b = button('', `${S}: the current settings, a preset or a file`, (e, b) => popup(b, h('div', { cls: 'bar' },
     seg(['current', ...Object.keys(PRESETS)], () => cmp[side].cfg ? null : cmp[side].name, n => { closePop(); set({ name: n }); },
       { current: 'The settings in use now', ...PRESET_TIPS }),
