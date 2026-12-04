@@ -3,7 +3,7 @@
 const clone = o => JSON.parse(JSON.stringify(o));
 // definitions persist in localStorage: saved characters override the built-ins, custom ones are added
 const STORE = 'stick2.chars';
-const saved = (() => { try { return JSON.parse(localStorage.getItem(STORE)) || {}; } catch { return {}; } })();
+const saved = readSaved(STORE, {});
 const DEFS = { ...mapVals(CHAR_DEFS, clone), ...saved.defs };
 for (const d of Object.values(saved.defs || {})) d.moves = { ...clone(WEAPON_MOVES), ...d.moves }; // characters saved before weapons get their moves
 for (const k in DEFS) CHARS[k] = makeCharacter(DEFS[k]);
@@ -29,15 +29,15 @@ function debounce(fn, ms = 250) {
 }
 let saveFailed = false;
 const save = debounce(() => {
-  try { localStorage.setItem(STORE, JSON.stringify({ defs: edited(), current: CURRENT, disabled: [...disabledChars] })); saveFailed = false; }
+  try { localStorage.setItem(STORE, JSON.stringify({ defs: edited(), current: CURRENT, disabled: [...disabledChars] })); saveFailed = false; } // writes itself: the error goes in the notice
   catch (e) { if (!saveFailed) { saveFailed = true; notice('Could not save characters', `Your changes are only in this tab for now: ${e.message}`); } }
 });
 // settings persist too: the ones changed from the defaults, checked on the way in (known, the right type, in range)
 const CFG_STORE = 'stick2.settings';
 // a value a setting can take: known, its type, one of its options; numbers any finite value (outside the usual range is only flagged, riskOf)
 const cfgOk = (k, v) => k in DEFAULTS && typeof v === typeof DEFAULTS[k] && (SPEC[k].opts ? SPEC[k].opts.includes(v) : typeof v !== 'number' || Number.isFinite(v));
-const saveCfg = debounce(() => { try { localStorage.setItem(CFG_STORE, JSON.stringify(Object.fromEntries(Object.keys(DEFAULTS).filter(k => CFG[k] !== DEFAULTS[k]).map(k => [k, CFG[k]])))); } catch {} });
-const loadCfg = () => { try { for (const [k, v] of Object.entries(JSON.parse(localStorage.getItem(CFG_STORE)) || {})) if (cfgOk(k, v)) CFG[k] = v; } catch {}
+const saveCfg = debounce(() => { writeSaved(CFG_STORE, Object.fromEntries(Object.keys(DEFAULTS).filter(k => CFG[k] !== DEFAULTS[k]).map(k => [k, CFG[k]]))); });
+const loadCfg = () => { for (const [k, v] of Object.entries(readSaved(CFG_STORE, {}))) if (cfgOk(k, v)) CFG[k] = v;
   if (!currentChar().by[CFG.scope]) CFG.scope = currentChar().ids[0]; };
 loadCfg();
 // the display aids (ghost, boxes, scope, hud, labels, timer): saved, but not undo steps
@@ -310,10 +310,10 @@ function presetPose(ch, preset) {
 // "start this key from a preset pose" (editor.js) and the character editor's stance presets (creator.js) both read
 // it too, alongside the built-in POSES, so a pose posed once in either place is a preset everywhere
 const POSE_STORE = 'stick2.myPoses';
-const myPoses = (() => { try { return JSON.parse(localStorage.getItem(POSE_STORE)) || {}; } catch { return {}; } })();
+const myPoses = readSaved(POSE_STORE, {});
 function snapshotPose(name, ch, pose) { myPoses[name] = { char: ch.name, pose, tip: `Saved from ${ch.name}` }; saveMyPoses(); }
 function deleteMyPose(name) { delete myPoses[name]; saveMyPoses(); }
-function saveMyPoses() { try { localStorage.setItem(POSE_STORE, JSON.stringify(myPoses)); } catch {} }
+function saveMyPoses() { writeSaved(POSE_STORE, myPoses); }
 // every pose a character can be set to right now: the built-ins (role-generalized, presetPose) plus any custom ones
 // that were captured from this same character (a custom one's literal bone ids only make sense on its own rig)
 function posesFor(ch) {
@@ -383,10 +383,10 @@ const PARTS = {
 // my parts: subtrees saved from any character (this browser only, like my weapons); a template whose bones name their
 // parent by index ([base, len, props, parent index]), so a part can branch
 const PART_STORE = 'stick2.parts';
-const myParts = (() => { try { return JSON.parse(localStorage.getItem(PART_STORE)) || {}; } catch { return {}; } })();
+const myParts = readSaved(PART_STORE, {});
 const ownPart = (name, t) => ({ own: true, at: null, tip: `Your part (${t.bones.length} bones), saved from ${t.from || 'a character'}.`, make: () => t });
 for (const [n, t] of Object.entries(myParts)) PARTS[n] ??= ownPart(n, t);
-function savePartsStore() { try { localStorage.setItem(PART_STORE, JSON.stringify(myParts)); } catch {} }
+function savePartsStore() { writeSaved(PART_STORE, myParts); }
 // the selected bone and everything below it as a part template: side letters and sides dropped (the picker's mirror
 // sets them), the root's rest angle kept as a world angle
 function partFromBone(def, id) {

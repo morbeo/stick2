@@ -274,6 +274,15 @@ const POWER = {
   pinball: { powerScale: 3, hitstop: 0.12, floorBounce: 0.8, bounces: 4, wallBounce: 1, ceiling: 0.9, floorGrip: 1, shakeBias: 0.7, flyHits: true, flyChain: true },
 };
 
+// ---------- saved settings ----------
+// the browser's localStorage, read and written as JSON. Both never throw (private windows, full or blocked storage):
+// readSaved() falls back, writeSaved() says whether it was kept.
+const readSaved = (key, fallback) => { try { const s = localStorage.getItem(key); return s == null ? fallback : JSON.parse(s) ?? fallback; } catch { return fallback; } };
+const writeSaved = (key, v) => { try { localStorage.setItem(key, JSON.stringify(v)); return true; } catch { return false; } };
+// the same for a plain string (tab names and the like, kept unquoted)
+const readSavedText = (key, fallback) => { try { return localStorage.getItem(key) || fallback; } catch { return fallback; } };
+const writeSavedText = (key, v) => { try { localStorage.setItem(key, v); return true; } catch { return false; } };
+
 // ---------- math ----------
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 // a hex colour lightened toward white by amt (0-1): the secondary (back-limb) shade from a character's own main colour,

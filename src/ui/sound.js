@@ -26,13 +26,13 @@ const BASE_SOUNDS = {
 };
 // ---------- my sounds: edits to a built-in, or wholly new ones, saved as you go (same pattern as scenarios: myStore -> SCENARIOS) ----------
 const SOUND_STORE = 'stick2.sounds';
-const mySounds = (() => { try { return JSON.parse(localStorage.getItem(SOUND_STORE)) || {}; } catch { return {}; } })();
+const mySounds = readSaved(SOUND_STORE, {});
 const SOUNDS = { ...BASE_SOUNDS, ...mySounds };
 function saveSound(name, preset) { mySounds[name] = SOUNDS[name] = preset; saveSounds(); }
 // a built-in: back to its shipped values; a custom one: gone entirely
 function resetSound(name) { delete mySounds[name]; if (BASE_SOUNDS[name]) SOUNDS[name] = { ...BASE_SOUNDS[name] }; else delete SOUNDS[name]; saveSounds(); }
 function renameSound(from, to) { if (!mySounds[from] || to === from || SOUNDS[to]) return; mySounds[to] = SOUNDS[to] = mySounds[from]; resetSound(from); }
-function saveSounds() { try { localStorage.setItem(SOUND_STORE, JSON.stringify(mySounds)); } catch {} }
+function saveSounds() { writeSaved(SOUND_STORE, mySounds); }
 // one second of white noise shared by every noise layer; an AudioBuffer isn't tied to a context, so the live context's
 // buffer is reused as-is by an OfflineAudioContext too (renderSound, for the sound editor's waveform preview)
 function noiseBuffer(c) {

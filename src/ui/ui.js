@@ -208,7 +208,7 @@ function heading(title, info, keys) {
 // ---------- side panel sections: a heading folds what follows it, up to the next heading; rows marked adv wait behind "more" ----------
 // both remembered per mode and heading in the tab's layout (layout.js); a search shows everything that matches
 const UI_STORE = 'stick2.ui';
-const ui = (() => { try { return JSON.parse(localStorage.getItem(UI_STORE)) || {}; } catch { return {}; } })();
+const ui = readSaved(UI_STORE, {});
 ui.seen ??= {};
 // icon-only buttons: every button that has both an icon and text drops the text (the full name still shows on hover);
 // buttons with only one or the other are unaffected — there would be nothing left to show
@@ -217,7 +217,7 @@ ui.iconOnly ??= false;
 ui.scale ??= 1;
 document.documentElement.style.zoom = ui.scale;
 const setUiScale = v => { ui.scale = v; saveUi(); document.documentElement.style.zoom = v; resize(); };
-const saveUi = () => { try { localStorage.setItem(UI_STORE, JSON.stringify(ui)); } catch {} };
+const saveUi = () => { writeSaved(UI_STORE, ui); };
 // open: headings shown unfolded until the user folds them
 function folds(els, scope, open) {
   const out = [];

@@ -47,12 +47,12 @@ const BASE_WEAPONS = {
 };
 // my weapons: edits to a built-in, or wholly new ones (same pattern as sounds: myStore -> live table)
 const WEAPON_STORE = 'stick2.weapons';
-const myWeapons = (() => { try { return JSON.parse(localStorage.getItem(WEAPON_STORE)) || {}; } catch { return {}; } })();
+const myWeapons = readSaved(WEAPON_STORE, {});
 const WEAPONS = { ...BASE_WEAPONS, ...myWeapons };
 function saveWeapon(name, preset) { myWeapons[name] = WEAPONS[name] = preset; saveWeapons(); }
 function resetWeapon(name) { delete myWeapons[name]; if (BASE_WEAPONS[name]) WEAPONS[name] = { ...BASE_WEAPONS[name] }; else delete WEAPONS[name]; saveWeapons(); }
 function renameWeapon(from, to) { if (!myWeapons[from] || to === from || WEAPONS[to]) return; myWeapons[to] = WEAPONS[to] = myWeapons[from]; resetWeapon(from); }
-function saveWeapons() { try { localStorage.setItem(WEAPON_STORE, JSON.stringify(myWeapons)); } catch {} }
+function saveWeapons() { writeSaved(WEAPON_STORE, myWeapons); }
 function duplicateWeapon(from) { let n = 1; while (WEAPONS[from + n]) n++; const name = from + n; saveWeapon(name, { ...WEAPONS[from], shapes: cloneShapes(WEAPONS[from].shapes) }); return name; }
 const weaponPower = w => 0.8 + 0.4 * w.weight, weaponSpeed = w => 1.15 - 0.2 * w.weight;
 // a weapon move built on a stick move's key pose (move, key index), with the weapon's grip angle (undefined: the rest grip)

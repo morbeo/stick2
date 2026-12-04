@@ -44,7 +44,7 @@ function paletteEntries() {
     } },
     ...['ground', 'air', 'fight', 'walk', 'shadow'].map(t => ({ kind: 'editor', name: 'stats: ' + t, tip: `The ${t} tab of the character's Stats section (in the character tab)`, run: () => {
       if (app.mode !== 'character') setMode('character');
-      creator.statTab = t; try { localStorage.setItem('stick2.statTab', t); } catch {} if (creator.sideTab !== 'all') sideTab('stats'); else panels();
+      creator.statTab = t; writeSavedText('stick2.statTab', t); if (creator.sideTab !== 'all') sideTab('stats'); else panels();
       const hd = [...document.querySelectorAll('#side h3')].find(x => x.textContent.startsWith('Stats'));
       if (hd?.parentElement.classList.contains('shut')) hd.click();
       hd?.scrollIntoView({ block: 'start' });
