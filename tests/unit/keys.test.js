@@ -6,6 +6,7 @@ const load = stored => {
   const ctx = vm.createContext({ console, JSON, Math, Object, Array, Set, Map, String, RegExp });
   vm.runInContext(require('./ui-stub').replace(/^var keyTip = .*$/m, ''), ctx); // keys.js has its own keyTip
   vm.runInContext(`var store = { 'stick2.keys': ${JSON.stringify(stored === undefined ? null : typeof stored === 'string' ? stored : JSON.stringify(stored))} }; var localStorage = { getItem: k => store[k], setItem: (k, v) => { store[k] = v; } };
+    var readSaved = (k, d) => { try { const s = localStorage.getItem(k); return s == null ? d : JSON.parse(s) ?? d; } catch { return d; } }; var writeSaved = (k, v) => localStorage.setItem(k, JSON.stringify(v));
     var listeners = {}; var addEventListener = (t, fn) => { listeners[t] = fn; }; var clone = o => JSON.parse(JSON.stringify(o));
     var app = { mode: 'play' }; var creator = { controlDummy: false, htControl: 'none' }; var CFG = { plane: '2d' }; var syncs = 0; var syncAll = () => syncs++;
     var ran = []; var paletteEntries = () => [{ kind: 'mode', name: 'replay', tip: 'Replay', run: () => ran.push('replay') }, { kind: 'tool', name: 'grid', run: () => ran.push('grid') }];
