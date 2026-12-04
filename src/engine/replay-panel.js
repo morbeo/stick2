@@ -67,7 +67,7 @@ function spanRow(sp, j) {
     h('span', { cls: 'note', textContent: 'for' }),
     (() => { const len = h('input', { cls: 'v sec', inputMode: 'decimal', tip: 'How long the span lasts · type seconds, Enter sets it' }); const show = () => { len.value = (rp.T[sp.b] - rp.T[sp.a]).toFixed(2); };
       reg(len, () => { if (document.activeElement !== len) show(); });
-      const put = () => { const t = parseFloat(len.value.replace(',', '.')); if (t > 0) footEdit(() => { sp.b = Math.max(sp.a + 1, Math.min(rp.N, nearFrame(rp.T[sp.a] + t))); }); show(); };
+      const put = () => { const t = parseFloat(len.value.replace(',', '.')); if (t > 0) footEdit(() => { sp.b = clamp(nearFrame(rp.T[sp.a] + t), sp.a + 1, rp.N); }); show(); };
       len.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Enter') { put(); len.blur(); } if (e.key === 'Escape') { show(); len.blur(); } }); len.addEventListener('change', put); return len; })(),
     sp.kind === 'slow' ? seg2('rate', RATES, v => '×' + v) : sp.kind === 'cam' ? [seg2('zoom', ZOOMS, v => v + '×'), seg2('follow', FOLLOW)] : cap,
     button('[', 'Start the span at the playhead', () => footEdit(() => { sp.a = Math.min(rp.n, sp.b - 1); }), 'mini'),

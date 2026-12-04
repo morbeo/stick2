@@ -261,7 +261,7 @@ function subFold(name, els) {
 // shared by popup(), showStancePreview() (studio.js) and the combos/move-table hover preview (peekSeq, editor.js)
 function placeNear(el, r, { flip = true, gap = 4 } = {}) {
   const w = el.offsetWidth, h = el.offsetHeight;
-  el.style.left = Math.max(4, Math.min(r.left, innerWidth - w - 8)) + 'px';
+  el.style.left = clamp(r.left, 4, innerWidth - w - 8) + 'px';
   el.style.top = (flip && r.bottom + h + gap > innerHeight ? Math.max(4, r.top - h - gap) : r.bottom + gap) + 'px';
 }
 // ---------- popup: a floating panel under a button; click elsewhere (or the button again) to close ----------

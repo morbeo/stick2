@@ -180,7 +180,7 @@ function drawTimeline() {
     if (w > 70 * dpr) text(k.p ? hold ? 'hold' : k.e || 'linear' : 'to stance', x + 5 * dpr, y + 27 * dpr, '#777', 9);
     // the lunge: an arrow, longer for a stronger push
     if (k.lunge) {
-      const sg = Math.sign(k.lunge), l = Math.max(8 * dpr, Math.min(bw - 12 * dpr, Math.abs(k.lunge) / 600 * bw)), ay = y + 36 * dpr;
+      const sg = Math.sign(k.lunge), l = clamp(Math.abs(k.lunge) / 600 * bw, 8 * dpr, bw - 12 * dpr), ay = y + 36 * dpr;
       const ax = x + 5 * dpr + (sg < 0 ? l : 0), al = sg * l; // backward (below 0): it points left
       ctx.strokeStyle = ctx.fillStyle = '#2d7a3e'; ctx.lineWidth = 2 * dpr; ctx.beginPath(); ctx.moveTo(ax, ay); ctx.lineTo(ax + al, ay); ctx.stroke();
       ctx.beginPath(); ctx.moveTo(ax + al + sg * 4 * dpr, ay); ctx.lineTo(ax + al - sg * 2 * dpr, ay - 4 * dpr); ctx.lineTo(ax + al - sg * 2 * dpr, ay + 4 * dpr); ctx.fill();
