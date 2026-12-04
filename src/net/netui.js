@@ -19,7 +19,7 @@ function netReroll() { try { localStorage.removeItem(NET_NAME); localStorage.set
 function netRename(text) {
   const n = nameClean(text);
   if (!n) { net.err = `"${String(text).trim()}" can't be a name: ${NAMES.min}-${NAMES.max} letters, digits, spaces, . _ -, nothing rude or reserved`; return netDraw(); }
-  try { localStorage.setItem(NET_NAME, n); } catch {}
+  writeSavedText(NET_NAME, n);
   net.err = null; netDraw();
 }
 // the lobby browser: a server's public rooms (GET /api/rooms); quiet: keep the list showing while it reloads
@@ -42,7 +42,7 @@ netHome();
 const netSay = (text, from = null) => { net.log.push({ text, from, at: new Date() }); if (net.log.length > 50) net.log.shift(); netDraw(); };
 const netCodeIn = text => /s2[abc]\.[A-Za-z0-9_~-]{20,}/.test(String(text || '')); // a code (or a link with one) in what was typed or pasted
 
-const netServerSaved = () => { try { return localStorage.getItem(NET_SERVER) || ''; } catch { return ''; } };
+const netServerSaved = () => readSavedText(NET_SERVER, '');
 
 // ---------- the lobby's hooks ----------
 // server: { url, room?, want? } runs the lobby through a dedicated server (src/net/netserver.js) instead of WebRTC codes
@@ -74,7 +74,7 @@ function netLobby(role, server = null, pin = null) {
 // through a server: the host opens a room (its code and link show in the section), a guest joins one
 function netServerConnect(role, { url, room = null, want = 'play', quick = null }) {
   try { url = netServerUrl(url); } catch (e) { net.lobby.close(e.message); return; }
-  try { localStorage.setItem(NET_SERVER, netServerName(url)); } catch {}
+  writeSavedText(NET_SERVER, netServerName(url));
   const device = netDevice();
   net.server = role === 'host'
     ? netServerHost(net.lobby, url, { room: code => { netSay(`room ${code} is open${!quick && net.public ? ' (listed in the room browser)' : ''}`); netDraw(); }, isPublic: !quick && net.public, device, quick })
@@ -87,7 +87,7 @@ function netServerConnect(role, { url, room = null, want = 'play', quick = null 
 // a #server=…&room=… link (or just #server=…): the play tab, with the server filled in, joining the room if there is one
 function netServerFromLink(server, room, watch, link = null) {
   setTimeout(() => history.replaceState(null, '', location.pathname + location.search));
-  try { localStorage.setItem(NET_SERVER, server); } catch {}
+  writeSavedText(NET_SERVER, server);
   if (mode() !== labMode || lab.mode !== 'play') setMode('play');
   layShow('side:netplay', true); lay().fold['play:netplay'] = false; saveLay();
   if (room) netLobby('guest', { url: server, room, want: watch ? 'watch' : 'play' });
@@ -218,7 +218,7 @@ function netWatchAgain(r) {
 // quick match: wait in the server's queue for someone near your rating, then the room opens by itself (one side hosts it)
 function netQuick(server) {
   let url; try { url = netServerUrl(server); } catch (e) { net.err = e.message; return netDraw(); }
-  try { localStorage.setItem(NET_SERVER, netServerName(url)); } catch {}
+  writeSavedText(NET_SERVER, netServerName(url));
   net.quick?.link.cancel(); net.err = null;
   const q = net.quick = { url };
   q.link = netServerQuick(url, netName(), { device: netDevice(), on: {
@@ -241,7 +241,7 @@ async function netAccount(server, what = 'whoami', extra = {}) {
   try {
     const a = await netServerAccount(url, { do: what, device: netDevice(), player: netName(), ...extra });
     net.account = { url, ...a }; net.err = null;
-    if (a.name && a.name !== netName()) { try { localStorage.setItem(NET_NAME, a.name); } catch {} } // the account's name is ours now
+    if (a.name && a.name !== netName()) { writeSavedText(NET_NAME, a.name); } // the account's name is ours now
     if (what === 'claim') netSay?.(`this device is linked to ${a.name}`);
   } catch (e) { net.account = { url, busy: false, name: net.account?.name ?? null }; net.err = `account: ${e.message}`; }
   netDraw();

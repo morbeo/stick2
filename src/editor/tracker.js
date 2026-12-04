@@ -3,8 +3,8 @@
 // a track: { name, bpm, steps, rows: [{ sound, cells: [cell, …] }] }; a cell is null (off) or a semitone offset
 // (0: on, at the sound's own pitch) — saved the same way as sounds/looks (myStore -> live table)
 const TRACK_STORE = 'stick2.tracks';
-const myTracks = (() => { try { return JSON.parse(localStorage.getItem(TRACK_STORE)) || {}; } catch { return {}; } })();
-function saveTracks() { try { localStorage.setItem(TRACK_STORE, JSON.stringify(myTracks)); } catch {} }
+const myTracks = readSaved(TRACK_STORE, {});
+function saveTracks() { writeSaved(TRACK_STORE, myTracks); }
 function newRow(sound = Object.keys(SOUNDS)[0], steps = 16) { return { sound, cells: Array(steps).fill(null) }; }
 // shift every frequency (noise filter and tone) by `semitones`, equal temperament — a sound's own detune (cents)
 // only moves the tone layer, so a real pitch change needs to scale both layers together

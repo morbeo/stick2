@@ -137,7 +137,7 @@ const BUILTIN_SLIDERS = {
     ['maxSpeed', { min: 50, max: 1000, step: 10 }, 'Speed at which streaks reach full length (px/s)', 'max speed']],
 };
 const BUILTIN_STORE = 'stick2.builtinFx';
-const builtinFx = (() => { try { return JSON.parse(localStorage.getItem(BUILTIN_STORE)) || {}; } catch { return {}; } })();
+const builtinFx = readSaved(BUILTIN_STORE, {});
 const FX_BUILTIN = {};
 function applyBuiltin(name) {
   const o = builtinFx[name] || {}, base = BASE_BUILTIN[name];
@@ -151,7 +151,7 @@ function saveBuiltinFx(name, patch) {
   applyBuiltin(name); saveBuiltinFxStore();
 }
 function resetBuiltinFx(name) { delete builtinFx[name]; applyBuiltin(name); saveBuiltinFxStore(); }
-function saveBuiltinFxStore() { try { localStorage.setItem(BUILTIN_STORE, JSON.stringify(builtinFx)); } catch {} }
+function saveBuiltinFxStore() { writeSaved(BUILTIN_STORE, builtinFx); }
 // wraps a built-in's draw with its live (tunable) params, merged with an optional override (the looks panel's experiment grid previews a
 // value without saving it); a move's own fx still just calls FX_DRAW[name](ctx, segs, rgb, k, t) with no override, unaffected.
 // BUILTIN_RAW keeps the bare (ctx, segs, rgb, k, t, params) function too, so a custom look can reuse the exact same algorithm with its
@@ -313,7 +313,7 @@ function drawCustom(preset, ctx, segs, rgb, k, t) {
 }
 // ---------- my looks: custom presets built in the browser, saved as you go (same pattern as scenarios: myStore -> SCENARIOS) ----------
 const LOOK_STORE = 'stick2.looks';
-const myLooks = (() => { try { return JSON.parse(localStorage.getItem(LOOK_STORE)) || {}; } catch { return {}; } })();
+const myLooks = readSaved(LOOK_STORE, {});
 // preset.algo (unset = 'particle'): a custom look either tunes the generic particle draw (drawCustom), or — duplicated
 // from a built-in (duplicateBuiltinLook) — reuses that built-in's own hand-coded algorithm with its own independent
 // copy of params, so it fully recreates the built-in's look at the moment it was duplicated, decoupled from it after
@@ -338,7 +338,7 @@ function duplicateBuiltinLook(name) {
 }
 function deleteLook(name) { delete myLooks[name]; delete FX_LOOKS[name]; delete FX_DRAW[name]; delete FX_AUTO[name]; FX_BACK.delete(name); saveLooks(); }
 function renameLook(from, to) { if (!myLooks[from] || to === from || FX_LOOKS[to]) return; const p = myLooks[from]; deleteLook(from); saveLook(to, p); }
-function saveLooks() { try { localStorage.setItem(LOOK_STORE, JSON.stringify(myLooks)); } catch {} }
+function saveLooks() { writeSaved(LOOK_STORE, myLooks); }
 // the effects of fxNow over the points P: the ones behind the body (back) or in front
 function drawFx(ctx, P, list, t, back, aux) {
   for (const [e, bones] of list) if (FX_DRAW[e.look] && FX_BACK.has(e.look) === back) {

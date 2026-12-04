@@ -113,7 +113,7 @@ const boneCrud = () => crud({
 const BONE_VIEW_TIPS = { tree: 'The bones as a tree: click to select, ▾ ▸ fold a branch, drag a bone onto another to reparent it (Alt: reorder)',
   table: 'The bones as a table: every property, edited in place, sortable and filterable',
   radar: 'The character\'s stats on a radar, other characters overlaid to compare' };
-const boneViewSwitch = () => seg(['tree', 'table', 'radar'], () => creator.boneView, v => { creator.boneView = v; try { localStorage.setItem('stick2.boneView', v); } catch {} panels(); }, BONE_VIEW_TIPS,
+const boneViewSwitch = () => seg(['tree', 'table', 'radar'], () => creator.boneView, v => { creator.boneView = v; writeSavedText('stick2.boneView', v); panels(); }, BONE_VIEW_TIPS,
   v => ({ tree: ':straighten: tree', table: ':table_rows: table', radar: ':tune: radar' })[v]);
 function bonePanelStage() {
   if (creator.boneView === 'table') return boneTable();

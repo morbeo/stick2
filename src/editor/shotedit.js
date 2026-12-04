@@ -113,10 +113,10 @@ function beamPartRows() {
 // ---------- animate side panel tabs: move, key, effect, or all of them one under the other ----------
 const ANIM_TABS = { move: 'The move: strike, input, height, what happens on hit', key: 'The selected key: pose timing, easing, flags, key effects',
   effect: 'What the special move puts into the world: its shot (parts, specials) and its beam', all: 'Every section, one under the other' };
-function animTab(v) { anim.sideTab = v; try { localStorage.setItem('stick2.animTab', v); } catch {}
+function animTab(v) { anim.sideTab = v; writeSavedText('stick2.animTab', v);
   if (v !== 'all') { lay().fold[app.mode + ':' + v] = false; saveLay(); } // a tab shows its section unfolded
   panels(); }
-try { anim.sideTab = localStorage.getItem('stick2.animTab') || 'all'; } catch { anim.sideTab = 'all'; }
+anim.sideTab = readSavedText('stick2.animTab', 'all');
 const animTabs = t => h('div', { cls: 'bar sidetabs' }, seg(Object.keys(ANIM_TABS), () => t, animTab, ANIM_TABS, k => k));
 function effectPanel() {
   const title = heading('Effect', 'What this special move puts into the world: a shot (a shoot key) and a beam (a beam key). Parts say which pieces hit; specials how it behaves. fx edit shows the shot on the figure.');

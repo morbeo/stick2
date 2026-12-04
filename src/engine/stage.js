@@ -113,10 +113,10 @@ const BASE_PROPS = {
 };
 // my props: edits to a built-in, or wholly new ones (same pattern as sounds: myStore -> live table)
 const PROP_STORE = 'stick2.props';
-const myProps = (() => { try { return JSON.parse(localStorage.getItem(PROP_STORE)) || {}; } catch { return {}; } })();
+const myProps = readSaved(PROP_STORE, {});
 const PROPS = { ...BASE_PROPS, ...myProps };
 function saveProp(name, preset) { myProps[name] = PROPS[name] = preset; saveProps(); }
 function resetProp(name) { delete myProps[name]; if (BASE_PROPS[name]) PROPS[name] = { ...BASE_PROPS[name] }; else delete PROPS[name]; saveProps(); }
 function renameProp(from, to) { if (!myProps[from] || to === from || PROPS[to]) return; myProps[to] = PROPS[to] = myProps[from]; resetProp(from); }
-function saveProps() { try { localStorage.setItem(PROP_STORE, JSON.stringify(myProps)); } catch {} }
+function saveProps() { writeSaved(PROP_STORE, myProps); }
 function duplicateProp(from) { let n = 1; while (PROPS[from + n]) n++; const name = from + n; saveProp(name, { ...PROPS[from], shapes: cloneShapes(PROPS[from].shapes) }); return name; }
