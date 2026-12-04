@@ -91,7 +91,7 @@ function configPanel() {
       onkeydown: e => { e.stopPropagation(); if (e.key === 'Escape') { e.target.value = lab.q = ''; filter(); } } }));
   filter();
   const first = rows.findIndex((r, i) => i && r.head);
-  return [search, ...lab.mode === 'play' ? movelistSection() : [], ...lab.mode === 'experiment' ? scopePanel() : [], heading('Presets', 'Whole sets of settings at once: from raw (no smoothing) to juicy (the defaults). Your view settings (ghost, boxes, hud, labels, timer) stay.', ''),
+  return [search, ...labIs('play') ? movelistSection() : [], ...labIs('experiment') ? scopePanel() : [], heading('Presets', 'Whole sets of settings at once: from raw (no smoothing) to juicy (the defaults). Your view settings (ghost, boxes, hud, labels, timer) stay.', ''),
     h('div', { cls: 'bar' }, Object.keys(PRESETS).map(n => button(optLabel(n), PRESET_TIPS[n], () => applyPreset(n))),
       button(':restart_alt: reset', 'All settings back to their defaults (same as juicy); the view settings stay, ⌘Z undoes', () => applyPreset('juicy'))),
     heading('Power', 'How hard blows land and how far bodies fly and bounce (off the floor, the walls and the ceiling). Only those settings change.', ''),
@@ -131,7 +131,7 @@ function gridLink(row, s) {
   return expLink(row, `test ${s.k} in a grid, one value per cell`,
     () => { lab.kind = 'sweep'; Object.assign(lab.x, { k: s.k, lo: s.min, hi: s.max }); lab.y.k = ''; setMode('experiment'); });
 }
-const labSide = () => lab.mode === 'gallery' ? moveSide() : [...netSide(), ...configPanel()];
+const labSide = () => labIs('gallery') ? moveSide() : [...netSide(), ...configPanel()];
 // the debug popup (menu bar): the Debug settings, the debug information, report a bug, reset and factory reset
 // (the scope bone and the monitor live in the experiment tab now - see scopePanel)
 function debugPanel(e, b) {

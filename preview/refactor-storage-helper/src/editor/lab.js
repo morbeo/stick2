@@ -41,6 +41,10 @@ const LAB_MODES = ['play', 'gallery', 'experiment'];
 const labIs = (mode, ...kinds) => lab.mode === mode && (!kinds.length || kinds.includes(lab.kind));
 const labRagdoll = () => labIs('experiment', 'impact') && lab.impact === 'ragdoll';
 const bodyKind = () => labIs('experiment', 'body'); // vary body: creator.js's own expOn grid, reused as-is
+// the experiment kinds whose cells are fights under different settings (attacks, impact and body vary something else)
+const settingsKind = () => labIs('experiment') && !['attacks', 'impact', 'body'].includes(lab.kind);
+// the app is on the lab in one of these modes (the tab can be another one, then lab.mode is only remembered)
+const inLab = (...modes) => mode() === labMode && modes.includes(lab.mode);
 // a gallery cell builds its fight when it is needed (scrolled into view) and drops it off screen, so it never runs a stale character
 const lazyCell = (mk, c) => Object.defineProperty(c, 'w', { get() { return this._w ??= mk(); }, enumerable: true });
 function build() {
@@ -66,7 +70,7 @@ function build() {
     for (const [k, [tip, s]] of Object.entries(MOVEMENTS)) lab.cells.push(lazyCell(() => newWorld({ period: 2.4, ...s }), { motion: true, label: k, tip: `${k}: ${tip}` }));
   }
   else if (bred()) lab.cells = lab.kind === 'breed' ? breedCells() : attackCells();
-  else if (lab.kind === 'compare') { // the same seed in both: only the settings differ
+  else if (labIs('experiment', 'compare')) { // the same seed in both: only the settings differ
     lab.cols = 2;
     for (const s of ['a', 'b']) { const over = cmpCfg(cmp[s]); lab.cells.push({ w: newWorld(scen, over, 7), over, label: `${s.toUpperCase()} · ${cmp[s].name}` }); }
   }
@@ -82,7 +86,7 @@ function build() {
     }
   }
   // extra seeds: the same cell fought again with other random rolls (AI, sparks); the stats average them
-  if (labIs('experiment') && lab.kind !== 'attacks' && lab.kind !== 'impact' && lab.kind !== 'body' && lab.seeds > 1)
+  if (settingsKind() && lab.seeds > 1)
     for (const c of lab.cells) c.extra = Array.from({ length: lab.seeds - 1 }, (_, i) => newWorld(c.w.scen, c.over, 8 + i));
   lab.focus = lab.cells[0];
 }

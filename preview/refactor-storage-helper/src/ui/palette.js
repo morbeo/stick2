@@ -129,7 +129,7 @@ function paletteEntries() {
     { kind: 'action', name: 'welcome', tip: 'What stick2 can do and where to go for each activity, with a little demo of each (shown once on the first visit)', run: openWelcome },
     ...Object.keys(DEFS).map(c => ({ kind: 'character', name: c, tip: 'Use this character in every mode', run: () => pickChar(c) })),
     ...Object.keys(SCENARIOS).map(k => ({ kind: 'scenario', name: k, tip: scenTip(SCENARIOS[k]), run: () => {
-      if (mode() !== labMode || lab.mode === 'gallery') setMode('play');
+      if (!inLab('play', 'experiment')) setMode('play');
       lab.scen = k; lab.playback = lab.branch = null; build(); panels();
     } })),
     // every character's own moves, not just the current one's — picks that character first if it isn't already
@@ -141,7 +141,7 @@ function paletteEntries() {
     ...Object.keys(PROPS).map(n => ({ kind: 'prop', name: n, tip: 'Open it in the prop editor', run: () => { setMode('props'); propSel = n; panels(); } })),
     ...Object.keys(WEAPONS).map(n => ({ kind: 'weapon', name: n, tip: 'Open it in the weapon editor', run: () => { setMode('weapons'); weaponSel = n; panels(); } })),
     ...SCHEMA.filter(s => !Array.isArray(s)).map(s => ({ kind: 'setting', name: s.k, tip: s.tip, run: DISPLAY.includes(s.k) ? () => debugPanel(null, debugBtn()) : () => {
-      if (mode() !== labMode || lab.mode === 'gallery') setMode('play'); // the gallery shows the move panel instead
+      if (!inLab('play', 'experiment')) setMode('play'); // the gallery shows the move panel instead
       lab.q = s.k; panels();
     } })),
   ];
