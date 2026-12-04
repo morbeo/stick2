@@ -11,7 +11,7 @@ The engine tests run in Node with no dependencies. A headless Chrome test covers
 | `npm test` | engine unit tests and the scenario / character regression snapshots, in Node (also writes the build info first) |
 | `npm run test:update` | rewrites the snapshots after an intended change |
 | `npm run test:browser` | loads the page in headless Chrome and goes through every mode, character and stance, checking for errors |
-| `npm run test:server` | the relay server's tests (installs `server/` dependencies first) |
+| `npm run test:server` | the relay server's tests (installs `server/` dependencies first); shared `boot`, `get`, `client`, `until` live in `server/test/helpers.js` |
 | `npm run coverage:check` | unit tests that fail if line coverage of `src/` drops below 90%, or any file kept at 100% loses a line (CI runs this) |
 | `npm run lint` | ESLint (`eslint.config.mjs`) over `src/`, `tools/`, `tests/` and `server/`; needs `npm install` first |
 | `npm run lint:src` | fails if `src/` branches on being under test (`process.env.CI`, `isTest`…) |

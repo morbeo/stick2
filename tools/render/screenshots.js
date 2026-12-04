@@ -4,7 +4,7 @@
 // required (release-notes.js): shoot(names, { root, out }) renders another checkout's app into another folder
 const fs = require('fs'), os = require('os'), path = require('path'), { execFileSync } = require('child_process');
 const here = path.join(__dirname, '..', '..');
-const findChrome = () => process.env.CHROME || ['/Applications/Google Chrome.app/Contents/MacOS/Google Chrome', '/usr/bin/google-chrome', '/usr/bin/chromium'].find(p => fs.existsSync(p));
+const { findChrome } = require('../lib/chrome');
 // advance every world of the mode n frames, then draw once (headless Chrome barely runs requestAnimationFrame)
 const run = n => `for (let i = 0; i < ${n}; i++) { mode().tick?.(1 / 60); for (const w of mode().worlds()) w.advance(1 / 60, NOIN); } mode().render();`;
 // crop: [x, y, w, h] in page px of a 1400 × 800 window; an optional third [w, h] sets another page size (a phone)
