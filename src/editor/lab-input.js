@@ -81,7 +81,7 @@ const labMode = {
     lab.hover = hitRect(labRects(), x, y);
     const tip = shown()[lab.hover]?.tip; // a cell's tip (gallery movements, impacts) shows on hover
     if (tip) canvas.dataset.tip = tip; else delete canvas.dataset.tip;
-    cursor(lab.mode !== 'play' && (lab.zoom || hitRect(labRects(), x, y) >= 0) ? 'pointer' : 'default');
+    cursor(!labIs('play') && (lab.zoom || hitRect(labRects(), x, y) >= 0) ? 'pointer' : 'default');
   },
   wheel(dy) { const ms = maxScroll(); if (!ms) return false; lab.scroll = clamp(lab.scroll + dy * dpr, 0, ms); return true; },
   key(e) {
@@ -92,5 +92,5 @@ const labMode = {
     : labIs('play') && stageOpen() === 'builder' ? 'drag a fighter or a prop on the stage to reposition it · ' + fightHint()
     : labIs('play') ? fightHint()
     : labIs('experiment', 'impact') ? 'drag on a body: strike it there (direction and length = the blow, long = knockdown) · click a body: a medium blow · click beside: focus / back · Esc back'
-    : labIs('experiment') && bred() ? (lab.kind === 'attacks' ? 'click a cell: breed around it · its save / edit buttons: keep that attack · Shift+click: focus · Esc back' : 'click a cell: breed around it (and use its values, ⌘Z undoes) · Shift+click: focus · Esc back') : 'click a cell: focus it and use its values (⌘Z undoes) · Shift+click: only focus · Esc back',
+    : labIs('experiment') && bred() ? (labIs('experiment', 'attacks') ? 'click a cell: breed around it · its save / edit buttons: keep that attack · Shift+click: focus · Esc back' : 'click a cell: breed around it (and use its values, ⌘Z undoes) · Shift+click: focus · Esc back') : 'click a cell: focus it and use its values (⌘Z undoes) · Shift+click: only focus · Esc back',
 };
