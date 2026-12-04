@@ -189,7 +189,7 @@ function labCtx() {
   if (labIs('play') && lab.branch) els.push(grp('branch', `A branch of the replay "${lab.branch.reel.name}" from ${lab.branch.n} frames in: you play P${lab.branch.side}`,
     button(':history: keep', 'Keep this branch: back to the replay tab, compared with its reel', keepBranch), button(':close: drop', 'Drop the branch: back to the normal fight', dropBranch)));
   if (labIs('experiment')) els.push(grp('experiment', 'What the nine cells compare', seg(Object.keys(BREED_TIPS), () => lab.kind, v => { lab.kind = v; build(); panels(); }, BREED_TIPS)));
-  if ((lab.kind !== 'attacks' && lab.kind !== 'impact' && lab.kind !== 'body') || labIs('play')) els.push(grp('scenario', 'Who fights', scenButton(k => { lab.scen = k; lab.playback = lab.branch = null; build(); panels(); })));
+  if (settingsKind() || labIs('play')) els.push(grp('scenario', 'Who fights', scenButton(k => { lab.scen = k; lab.playback = lab.branch = null; build(); panels(); })));
   if (labIs('play') && !SCENARIOS[lab.scen]?.user) els.push(grp('fighters', 'Who fights: P1 (you), P2 and any extra fighters of the scenario, each any character; unset = the one being edited (P3 on: as P2)',
     SCENARIOS[lab.scen]?.select ? button(':sports_kabaddi: select screen', 'Open the character-select screen for this scenario', selectScreen) : null,
     fighterPick(0), shieldButton(0), swapFighters(), fighterPick(1), shieldButton(1), Array.from({ length: fighterCount(SCENARIOS[lab.scen]) - 2 }, (_, i) => [fighterPick(i + 2), shieldButton(i + 2)])));
@@ -228,7 +228,7 @@ function labCtx() {
         Object.assign(lab.x, { k: 'lastFrame' }); Object.assign(lab.y, { k: 'scenario' }); lab.rows = EDGE_SCENS; build();
       }))))), adopt, back);
   }
-  if (labIs('experiment') && lab.kind !== 'attacks' && lab.kind !== 'impact' && lab.kind !== 'body') els.push(grp('stats', 'How the cells are measured and ordered',
+  if (settingsKind()) els.push(grp('stats', 'How the cells are measured and ordered',
     seg([1, 3, 5], () => lab.seeds, v => { lab.seeds = v; build(); }, { 1: 'One fight per cell', 3: 'Each cell fought with 3 seeds; stats averaged (AI fights differ per seed)', 5: '5 seeds per cell, averaged' }, v => `${v} seed${v > 1 ? 's' : ''}`),
     sortButton()));
   if (!(labIs('experiment', 'impact'))) els.push(showGrp(['meter', ...labIs('play') ? ['inputs'] : [], 'boxes', 'ghost', 'hud', 'labels', 'timer']));

@@ -227,7 +227,7 @@ function readHash() {
   if (p.has('panel')) openStage(p.get('panel'));
   if (p.has('char') && DEFS[p.get('char')]) pickChar(p.get('char'));
   if (p.has('scenario') && SCENARIOS[p.get('scenario')]) {
-    if (mode() !== labMode || lab.mode === 'gallery') setMode('play');
+    if (!inLab('play', 'experiment')) setMode('play');
     lab.scen = p.get('scenario'); lab.playback = lab.branch = null; build();
   }
   if (p.has('move') && currentChar().moves[p.get('move')]) openMove(p.get('move'));
