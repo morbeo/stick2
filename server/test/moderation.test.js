@@ -1,20 +1,10 @@
 // the server's names, room moderation (kick, ban from a room, lock, reports) and the admin API with its bans
 const test = require('node:test'), assert = require('node:assert/strict'), fs = require('fs'), os = require('os'), path = require('path');
-const { start, config } = require('../server');
 const { Bans } = require('../moderation');
+const helpers = require('./helpers'), { get, client } = helpers;
+const boot = (env = {}) => helpers.boot({ DRAIN_TIMEOUT: '0', ...env });
 
-const boot = (env = {}) => start(config({ PORT: '0', HOST: '127.0.0.1', LOG_LEVEL: 'quiet', DRAIN_TIMEOUT: '0', ...env }));
-const get = (s, p, headers = {}) => fetch(`http://127.0.0.1:${s.port}${p}`, { headers });
 const post = (s, p, body, token = 'adm') => fetch(`http://127.0.0.1:${s.port}${p}`, { method: 'POST', headers: { authorization: `Bearer ${token}` }, body: JSON.stringify(body) });
-function client(s) {
-  const ws = new WebSocket(`ws://127.0.0.1:${s.port}/ws`), got = [], waiting = [];
-  ws.onmessage = e => { const m = JSON.parse(e.data); const w = waiting.findIndex(x => !x.t || x.t === m.t); if (w >= 0) waiting.splice(w, 1)[0].done(m); else got.push(m); };
-  return {
-    ws, send: m => ws.send(JSON.stringify(m)),
-    next: t => { const i = got.findIndex(m => !t || m.t === t); if (i >= 0) return Promise.resolve(got.splice(i, 1)[0]); return new Promise(done => waiting.push({ t, done })); },
-    closed: new Promise(done => { ws.onclose = e => done(e); }),
-  };
-}
 const quiet = async (s, fn) => { try { await fn(); } finally { await s.stop(); } };
 async function connect(s, n) { const cs = Array.from({ length: n }, () => client(s)); await Promise.all(cs.map(c => c.next('hello'))); return cs; }
 
