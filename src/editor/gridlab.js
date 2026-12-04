@@ -7,7 +7,7 @@
 // (character tab, animate, …). DOM cards (charCard/moveCard), not a canvas gallery: these are static data to browse,
 // not animating effects (see src/editor/fxlab.js for the canvas-gallery pattern used there)
 const GRID_STORE = 'stick2.grid';
-const gridStore = (() => { try { return JSON.parse(localStorage.getItem(GRID_STORE)) || {}; } catch { return {}; } })();
+const gridStore = readSaved(GRID_STORE, {});
 const gridState = { collection: gridStore.collection || 'characters', filter: '', cols: gridStore.cols || 4, soundAutoplay: gridStore.soundAutoplay ?? true,
   fields: { characters: ['speed', 'weight', 'health'], moves: ['damage', 'startup', 'active'], ...gridStore.fields }, sort: { ...gridStore.sort },
   sel: {} }; // per collection: the one cell a click has picked but not yet opened (session only, not saved) — see gridPick
@@ -26,7 +26,7 @@ function gridItemsShown() {
   const matches = k => !q || fuzzy(q, [k, ...shownKeys.map(fk => fields.find(f => f.k === fk)?.get(k))].join(' '));
   return gridSort(items.filter(matches), fields, shownKeys);
 }
-function saveGridStore() { try { localStorage.setItem(GRID_STORE, JSON.stringify({ collection: gridState.collection, cols: gridState.cols, soundAutoplay: gridState.soundAutoplay, fields: gridState.fields, sort: gridState.sort })); } catch {} }
+function saveGridStore() { writeSaved(GRID_STORE, { collection: gridState.collection, cols: gridState.cols, soundAutoplay: gridState.soundAutoplay, fields: gridState.fields, sort: gridState.sort }); }
 // name, or any shown field: click picks it (ascending), click again reverses — the same idiom as the move table's headers
 function gridSort(items, fields, shownKeys) {
   const s = gridState.sort[gridState.collection];

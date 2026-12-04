@@ -1,6 +1,6 @@
 'use strict';
 // ---------- character mode: drag the skeleton, tune bones, watch it fight live; body experiment grid ----------
-const creator = { sideTab: (() => { try { return localStorage.getItem('stick2.sideTab') || 'bone'; } catch { return 'bone'; } })(), statTab: (() => { try { return localStorage.getItem('stick2.statTab') || 'ground'; } catch { return 'ground'; } })(), boneView: (() => { try { return localStorage.getItem('stick2.boneView') || 'tree'; } catch { return 'tree'; } })(), preview: 'showcase', opponent: 'self', controlDummy: false, w: null, drag: null, hover: null, anchor: null, expOn: false, table: false, view: null, tfilter: '', tsort: { k: '', dir: 1 },
+const creator = { sideTab: readSavedText('stick2.sideTab', 'bone'), statTab: readSavedText('stick2.statTab', 'ground'), boneView: readSavedText('stick2.boneView', 'tree'), preview: 'showcase', opponent: 'self', controlDummy: false, w: null, drag: null, hover: null, anchor: null, expOn: false, table: false, view: null, tfilter: '', tsort: { k: '', dir: 1 },
   headToHead: false, htControl: 'none', // the changes panel's built-in-vs-yours option, instead of each vs the chosen opponent
   exp: { kind: 'body', vars: new Set(['len', 'thick']), limbs: false, spread: 0.15, sym: true, seed: 1, parent: null, cells: [] } };
 // quick picks shown as buttons in the preview bar; creator.preview itself can be any SCENARIOS key (scenButton picks from all of them)
@@ -332,7 +332,7 @@ const SIDE_TABS = { bone: 'The selected bone: shape, effects, every property', c
   stance: 'Stance pose: presets for the whole stance, and pose → animation', stats: 'Stats, walk & idle and shadow', all: 'Every section, one under the other' };
 const SIDE_HEADS = { bone: 'bone', character: 'character', stance: 'stance pose', stats: 'stats' };
 function sideTab(v) {
-  creator.sideTab = v; try { localStorage.setItem('stick2.sideTab', v); } catch {}
+  creator.sideTab = v; writeSavedText('stick2.sideTab', v);
   if (SIDE_HEADS[v]) delete lay().fold[app.mode + ':' + SIDE_HEADS[v]]; // a tab shows its section unfolded
   saveLay(); panels();
 }
@@ -363,7 +363,7 @@ function statsSection() {
   if (!STAT_TABS[tab]) tab = 'ground';
   const sub = h('div', { cls: 'subpanel' }, ...STAT_TABS[tab][1]());
   // swap the tab body in place: a full panels() rebuild would let the accordion shut this section
-  const tabs = seg(Object.keys(STAT_TABS), () => creator.statTab in STAT_TABS ? creator.statTab : 'ground', v => { creator.statTab = v; try { localStorage.setItem('stick2.statTab', v); } catch {} sub.replaceChildren(...STAT_TABS[v][1]()); syncAll(); },
+  const tabs = seg(Object.keys(STAT_TABS), () => creator.statTab in STAT_TABS ? creator.statTab : 'ground', v => { creator.statTab = v; writeSavedText('stick2.statTab', v); sub.replaceChildren(...STAT_TABS[v][1]()); syncAll(); },
     mapVals(STAT_TABS, t => t[0]), String);
   return [heading('Stats', 'The character\'s stats, walk & idle and shadow, one tab at a time: ground, air and fight stats (multipliers on the fight settings), walk & idle, shadow'),
     h('div', { cls: 'bar stattabs' }, tabs), sub];
@@ -396,7 +396,7 @@ function expPanel() {
 // setup: dragging a joint sets its angle and length, Alt+drag reparents · animate: angles only, the rig itself can't change
 const RIG_W = 210; // css px
 const rig = { mode: 'setup', isolate: false, ghost: false, trail: [], steps: false, stepTrail: [],
-  clip: (() => { try { return JSON.parse(localStorage.getItem('stick2.poseClip')) || null; } catch { return null; } })() };
+  clip: readSaved('stick2.poseClip', null) };
 layFlag(rig, 'hidden', 'rigHidden');
 const rigShown = () => !rig.hidden && !creator.expOn && innerWidth > 700; // narrow screens: a bottom sheet over the stage instead (css)
 const rigOn = () => !rig.hidden && !creator.expOn;
@@ -408,7 +408,7 @@ function bindPose() {
 }
 function copyPose() {
   rig.clip = { ...curStance().pose };
-  try { localStorage.setItem('stick2.poseClip', JSON.stringify(rig.clip)); } catch {}
+  writeSaved('stick2.poseClip', rig.clip);
 }
 // only: paste to these bones (the selection), else every bone the clip and the character share
 function pastePose(only) {

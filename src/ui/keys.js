@@ -28,7 +28,7 @@ const ACTIONS = [
   ['deleteBone', 'character', ['Delete', 'Backspace'], 'Delete the selected bone (character mode) or key (animate mode)'],
 ];
 const KEY_STORE = 'stick2.keys';
-const keyStore = (() => { try { return JSON.parse(localStorage.getItem(KEY_STORE)) || {}; } catch { return {}; } })();
+const keyStore = readSaved(KEY_STORE, {});
 const DEFAULT_MACROS = [{ key: 'KeyO', seq: '2, 3, 6P' }, { key: 'KeyY', seq: '6, 2, 3P' }];
 const keymap = { ...Object.fromEntries(ACTIONS.map(([a, , k]) => [a, k])), ...keyStore.map };
 if (keyStore.map?.jump) { keymap.up = keymap.jump; delete keymap.jump; } // 'jump' became 'up' (Space jumps)
@@ -37,7 +37,7 @@ const macros = keyStore.macros || clone(DEFAULT_MACROS);
 // custom binds: a key for any app function paletteEntries() (palette.js) lists, not just ACTIONS. paletteEntries() builds fresh
 // closures every call (it reads live DOM/state), so only { kind, name, key } is stored; the matching entry is found again when the key fires
 const custom = keyStore.custom || [];
-const saveKeys = () => { try { localStorage.setItem(KEY_STORE, JSON.stringify({ map: keymap, macros, custom })); } catch {} };
+const saveKeys = () => { writeSaved(KEY_STORE, { map: keymap, macros, custom }); };
 
 const combo = e => (e.altKey ? 'Alt+' : '') + (e.shiftKey ? 'Shift+' : '') + e.code;
 // contexts: in a fight (play) the letters belong to the fighter, so a shortcut on a plain letter takes Shift (⇧P pause);

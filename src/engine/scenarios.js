@@ -3,7 +3,7 @@
 // stored as { name: { p: [{ char, ctl, script, x, away, inv }, …], period, cfg } } and registered in SCENARIOS (flag user) for the picker and the experiment tab
 // BASE_SCENARIOS/SCENARIOS: src/engine/brain.js (the shipped defaults, never mutated, vs. the live table this file layers myStore's overrides onto)
 const SCEN_STORE = 'stick2.scenarios';
-const myStore = (() => { try { return JSON.parse(localStorage.getItem(SCEN_STORE)) || {}; } catch { return {}; } })();
+const myStore = readSaved(SCEN_STORE, {});
 const myScens = () => myStore;
 // a built-in opened in the builder but not yet changed: shown from here, not myStore, so merely looking at one never
 // persists it or counts it as one of "my scenarios" anywhere myStore is read directly (the tests matrix, the export file…)
@@ -62,7 +62,7 @@ const EMBED_KEY = '__embed__';
 function saveScens() {
   for (const k of Object.keys(SCENARIOS)) if (!myStore[k] && k !== EMBED_KEY) { if (BASE_SCENARIOS[k]) SCENARIOS[k] = BASE_SCENARIOS[k]; else if (SCENARIOS[k].user) delete SCENARIOS[k]; }
   for (const [k, u] of Object.entries(myStore)) SCENARIOS[k] = toScen(u);
-  try { localStorage.setItem(SCEN_STORE, JSON.stringify(myStore)); } catch {}
+  writeSaved(SCEN_STORE, myStore);
 }
 saveScens();
 // ---------- embed: #embed=<slug|JSON> in the URL hash (src/ui/docs.js readHash), for dropping the app in an <iframe> pre-loaded with a fight ----------
