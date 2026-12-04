@@ -78,7 +78,7 @@ stateDiagram-v2
 
 ## Lab view
 
-One mode at a time, set by the tab (`setMode` → `labMode.enter`; anything else falls back to play). In experiment, `lab.kind` (`BREED_TIPS`; any kind can follow any other, the diagram shows them from the default) picks what the nine cells compare, and impact has `lab.impact` on top. Ask with `labIs(mode, ...kinds)` and `labRagdoll()`.
+One mode at a time, set by the tab (`setMode` → `labMode.enter`; anything else falls back to play). In experiment, `lab.kind` (`BREED_TIPS`; any kind can follow any other, the diagram shows them from the default) picks what the nine cells compare, and impact has `lab.impact` on top. Ask with `labIs(mode, ...kinds)`, `labRagdoll()`, `settingsKind()` and `inLab(...modes)`.
 
 ```mermaid
 stateDiagram-v2

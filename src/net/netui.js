@@ -88,7 +88,7 @@ function netServerConnect(role, { url, room = null, want = 'play', quick = null 
 function netServerFromLink(server, room, watch, link = null) {
   setTimeout(() => history.replaceState(null, '', location.pathname + location.search));
   writeSavedText(NET_SERVER, server);
-  if (mode() !== labMode || lab.mode !== 'play') setMode('play');
+  if (!inLab('play')) setMode('play');
   layShow('side:netplay', true); lay().fold['play:netplay'] = false; saveLay();
   if (room) netLobby('guest', { url: server, room, want: watch ? 'watch' : 'play' });
   else if (link) netAccount(server, 'claim', { code: link });
@@ -132,7 +132,7 @@ function netEnter(text, pin = null) {
 function netJoinFromLink(code, pin = null) {
   // a reload mustn't try the same, used-up code again; cleared a moment later, so the page still knows it was opened by a link (no welcome)
   setTimeout(() => history.replaceState(null, '', location.pathname + location.search));
-  if (mode() !== labMode || lab.mode !== 'play') setMode('play');
+  if (!inLab('play')) setMode('play');
   netEnter(code, pin);
   panels();
 }
@@ -154,7 +154,7 @@ function netPhase(e) {
         confirmed: feeds ? netRelay : undefined } });
     m.world.sfx = playSound;
     net.acc = 0;
-    if (mode() !== labMode || lab.mode !== 'play') setMode('play');
+    if (!inLab('play')) setMode('play');
     build(); netSay('fight!');
   } else if (e.phase === 'post' && net.lobby?.host && net.lobby.state.rules?.rotation !== 'off') {
     const L = net.lobby; clearTimeout(net.nextAt);
@@ -211,7 +211,7 @@ function netWatchAgain(r) {
   try { r = readReplay(JSON.parse(JSON.stringify(r))); } catch (e) { net.err = e.message; return netDraw(); }
   net.match = null;
   lab.playback = r; lab.branch = null; app.paused = false;
-  if (mode() !== labMode || lab.mode !== 'play') setMode('play'); else build();
+  if (!inLab('play')) setMode('play'); else build();
   syncAll(); netDraw();
 }
 // a server's saved replays (GET /api/replays): the newest first, each with watch and save
@@ -315,14 +315,14 @@ async function netReplayOpen(url, id, then) {
 // ---------- the side section ----------
 // to the play tab with the netplay section shown, unfolded and scrolled to (the palette's netplay entries); host: open a lobby too
 function openNetplay(host, server = false) {
-  if (mode() !== labMode || lab.mode !== 'play') setMode('play');
+  if (!inLab('play')) setMode('play');
   layShow('side:netplay', true); lay().fold['play:netplay'] = false; saveLay();
   if (host && (!net.lobby || net.lobby.phase === 'closed')) netLobby('host');
   panels();
   net.box?.scrollIntoView({ block: 'nearest' });
   if (!host) net.box?.querySelector(server ? 'input[placeholder="server address"]' : 'input[placeholder]')?.focus();
 }
-const netSide = () => lab.mode === 'play' ? [h('h3', { textContent: 'netplay', tip: 'Fight someone online, browser to browser (one hosts, sends a link, gets a code back) or through a stick2 server (room codes). See docs/netplay.md and docs/server.md' }), netBox()] : [];
+const netSide = () => labIs('play') ? [h('h3', { textContent: 'netplay', tip: 'Fight someone online, browser to browser (one hosts, sends a link, gets a code back) or through a stick2 server (room codes). See docs/netplay.md and docs/server.md' }), netBox()] : [];
 // built once and filled at once: until a lobby event redraws it, an empty box shows a bare heading
 const netBox = () => net.box ?? (net.box = h('div', { cls: 'netplay' }), netDraw(), net.box);
 // open the chat: the netplay section, with the chat field focused (the palette's "netplay: chat")
