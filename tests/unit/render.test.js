@@ -284,3 +284,16 @@ test('a severed limb keeps its segments relative to the cut, from the root bone 
   })())`));
   assert.equal(r.n, r.want); assert.deepEqual(r.at, r.root); assert.deepEqual(r.end, [0, 0], 'the root bone ends at the cut'); assert.equal(r.col, '#123');
 });
+
+test('flying limbs draw at their anchor, and the top hud shows fighter names with hudNames on', () => {
+  const r = JSON.parse(run(`(() => { const w = new World(SCENARIOS['you vs ai'], { hud: true, hudPos: 'top', hudNames: true }, 7), { ctx, st } = stubCtx(), names = [];
+    w.loop = false; w.advance(1/60, NOIN);
+    w.limbs.push({ x: 300, y: 340, z: 10, vx: 0, vy: 0, col: '#c0392b', segs: [[0, 0, 12, -6, 4], [12, -6, 20, 2, 3]] }, { x: 500, y: 340, vx: 0, vy: 0, segs: [[0, 0, 10, 0, 4]] });
+    w.drawLimbs(ctx); const limbCalls = st.calls;
+    const rec = new Proxy(ctx, { get: (t, k) => k === 'fillText' ? (s, ...a) => { names.push(s); return t.fillText(s, ...a); } : t[k] });
+    w.render(rec, { x: 0, y: 0, w: 800, h: 450 }, true);
+    return JSON.stringify({ limbCalls, bad: [...new Set(st.bad)], names, a: w.a.ch.name, b: w.b.ch.name }); })()`));
+  assert.ok(r.limbCalls >= 10, `limbs draw: ${r.limbCalls} calls`);
+  assert.deepEqual(r.bad, []);
+  assert.ok(r.names.includes(r.a) && r.names.includes(r.b), `hud names drawn: ${r.names.join(', ')}`);
+});
