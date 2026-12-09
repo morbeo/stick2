@@ -1,6 +1,6 @@
 'use strict';
 // ---------- replay mode: a recorded fight as a timeline of colour-coded events and an event table ----------
-// The reel is a replay file (makeReplay in world.js). A master world plays it once with the event recorder on (World.ev) and keeps
+// The reel is a replay file (makeReplay in world-replay.js). A master world plays it once with the event recorder on (World.ev) and keeps
 // checkpoints; the shown world seeks by restoring the last checkpoint before a frame and playing the frames after it.
 // Split by concern: replay.js (reel, editing, branches, seeking), replay-timeline.js, replay-scene.js, replay-footage.js
 // (event table, footage, export), replay-movie.js and replay-panel.js (toolbar, side panel), loaded in that order
