@@ -9,6 +9,7 @@ const FULL = ['engine/brain', 'engine/checks', 'engine/core', 'engine/effects', 
   'engine/rig', 'engine/rig-pose', 'engine/rig-chars', 'net/names', 'engine/replay-movie', 'engine/replay-panel',
   'engine/inputs', 'engine/combos', 'ui/keys', 'ui/gamepad', 'ui/embed-schema', 'ui/embed-presets', 'engine/clip', 'engine/rig-draw', 'engine/replay-timeline', 'engine/breed', 'editor/studio-diff',
   'editor/lab-data', 'editor/lab', 'editor/lab-draw', 'editor/lab-ctx', 'editor/lab-input',
+  'engine/world-items', 'engine/world-draw', 'engine/world-replay',
   // every character file (not the shared _kit), so a new one joins on arrival
   ...fs.readdirSync(path.join(ROOT, 'src', 'engine', 'chars')).filter(f => /^[a-z]\w*\.js$/.test(f)).map(f => `engine/chars/${f.slice(0, -3)}`)];
 

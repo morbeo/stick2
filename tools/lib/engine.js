@@ -10,6 +10,7 @@ const srcFile = name => {
 };
 // a group stands for its files, in load order: 'rig' for the rig split over several files (with the base stick in it),
 // 'fighter' for fighter.js and its fighter-*.js parts, 'roster' for objdiff.js (exported characters are diffs), every character file (src/engine/chars/index.json) and roster.js, 'replay' for replay mode,
+// 'world' for world.js and its world-*.js parts,
 // 'lab' for the lab's fight modes (lab-data.js tables first, labMode last in lab-input.js; needs the page's DOM toolkit or tests/unit/ui-stub.js)
 const CHAR_FILES = JSON.parse(fs.readFileSync(path.join(SRC, 'engine', 'chars', 'index.json'), 'utf8')).map(c => 'engine/chars/' + c);
 const GROUPS = {
@@ -17,6 +18,7 @@ const GROUPS = {
   roster: ['engine/objdiff', ...CHAR_FILES, 'engine/roster'],
   fighter: ['engine/fighter', 'engine/fighter-moves', 'engine/fighter-hits', 'engine/fighter-legs', 'engine/fighter-rag', 'engine/fighter-draw'],
   replay: ['engine/replay', 'engine/replay-timeline', 'engine/replay-scene', 'engine/replay-footage', 'engine/replay-movie', 'engine/replay-panel'],
+  world: ['engine/world', 'engine/world-items', 'engine/world-draw', 'engine/world-replay'],
   lab: ['editor/lab-data', 'editor/lab', 'editor/lab-draw', 'editor/lab-ctx', 'editor/lab-input'],
 };
 const expand = files => files.flatMap(f => GROUPS[f] || [f]);
