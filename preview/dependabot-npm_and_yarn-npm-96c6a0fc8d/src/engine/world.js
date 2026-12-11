@@ -1,0 +1,489 @@
+'use strict';
+// ---------- world: one self-contained fight (the grid runs nine of them side by side) ----------
+// World, part 1 of 4: state, spawning, the frame step, rollback and hits; then world-items.js, world-draw.js and world-replay.js (replay files)
+const W = 800, H = 450, GROUND = 360, CEIL = 8; // CEIL: the top of the screen (ceiling setting)
+const INK = ['#222', '#8a8580'], RED = ['#c0392b', '#e0998f'];
+const COLS = [INK, RED, ['#2c6fb0', '#94b7d8'], ['#2e8b57', '#97c5ab'], ['#8e44ad', '#c6a2d6'], ['#b9770e', '#e0c08a']];
+// punch = pressed this frame, punchHeld/kickHeld/specialHeld = held down (a weapon throw, or a chargeable move, powers up while its button stays held)
+const NOIN = { left: false, right: false, up: false, down: false, hop: false, punch: false, kick: false, special: false, guard: false, punchHeld: false, kickHeld: false, specialHeld: false };
+// depth (2.5D): z > 0 is toward the camera. Drawn lower and bigger; hits are tested in the fight plane plus a depth check
+const ZMAX = 60, LANE = 40, ZS = 0.45, ZK = 0.0025;
+const HIST = 240;
+// enemies per wave (waves setting), wave n = 1, 2, …
+const WAVES = { one: () => 1, pairs: () => 2, growing: n => Math.min(5, n), horde: () => 4 };
+
+// what a training-mode frame meter shows for a fighter this frame
+function frameState(f) {
+  if (f.freeze > 0) return 'stop';
+  if (f.kd) return 'down';
+  if (f.blockT > 0) return 'block';
+  if (f.dizzyT > 0) return 'dizzy';
+  if (!f.free) return 'hit';
+  const a = f.action;
+  if (!a) return f.grounded ? 'idle' : 'air';
+  if (!a.m.power) return 'move';
+  const ks = a.m.keys, first = ks.findIndex(k => k.active), last = ks.findLastIndex(k => k.active);
+  return a.i < first ? 'startup' : a.i <= last ? 'active' : a.i >= a.m.cancel && (a.hit || a.m.next) ? 'cancel' : 'recovery';
+}
+
+// checkpoint interval (frames); what a checkpoint leaves out: the logs, settings and UI state, kept as they are on restore
+const CHECK = 60, KEEP = ['log', 'checkpoints', 'sums', 'playback', 'desync', 'replaying', 'tape', 'loop', 'scrubN', 'scen', 'over', 'chars', 'cfg', 'rec', 'feed'];
+
+// a flying weapon's hit segment [end, end, radius]: its whole drawn length, the part behind the grip too (a staff is held along it)
+function itemSeg(it, r = 0) {
+  const w = WEAPONS[it.type], l = it.kind === 'prop' ? PROPS[it.type].size : (w.len + (w.back || 0)) / 2, ux = Math.cos(it.rot) * l, uy = Math.sin(it.rot) * l;
+  return [[it.x - ux, it.y - uy], [it.x + ux, it.y + uy], r];
+}
+// a thrown prop's one blow (see thrownMove, rig-pose.js, for a weapon's): scaled by its own toughness if breakable, else
+// a flat modest hit (reed/spring, moveable but not breakable) — k: a charged throw's multiplier
+function thrownPropMove(type, k = 1) { const p = PROPS[type]; return { power: k, damage: Math.round((4 + (p.hp ?? 10) / 3) * k), knock: 150 * k, stun: 0.35, height: 'mid' }; }
+// a hit's default spark style by the attacker's weapon class, when the striking key doesn't name its own (onHit)
+const WEAPON_SPARK = { pierce: 'impact', slash: 'slash', blunt: 'blunt', '2h': 'heavy', pole: 'blunt' };
+class World {
+  // over: config overrides on top of the live CFG. scen: { a, b, ax?, bx?, aTeam?, bTeam?, more?, period?, init?, chars? } (see brain.js)
+  // aTeam/bTeam: a and b's own team (default 0 and 1); same team = allies, as for more's own team
+  // chars: character per fighter slot (the last one fills the rest); default = the current character; a scenario's chars (names) win;
+  // 'random' in a slot: a fresh roster pick each time, unless chars was already given (a replay, or a manual per-slot
+  // pick) — then that wins, so a recorded or chosen fight never re-rolls into a different character than it played with
+  constructor(scen, over = {}, seed = 1, chars = null) {
+    if (scen.chars) {
+      // rosterKeys (studio.js, browser-only) leaves out characters the user disabled; headless runs (no studio.js) see every character
+      const names = (typeof rosterKeys === 'function' ? rosterKeys() : Object.keys(CHARS)).filter(k => CHARS[k]), given = chars;
+      chars = scen.chars.map((n, i) => n === 'random' ? (given?.[Math.min(i, given.length - 1)] || CHARS[names[Math.floor(Math.random() * names.length)]]) : CHARS[n] || currentChar());
+    }
+    Object.assign(this, { scen, over, seed, chars, groundY: GROUND, loop: true, camW: 420 });
+    this.cfg = Object.assign(Object.create(CFG), scen.cfg, over); // a scenario can bring its own settings (plane …)
+    this.reset();
+  }
+  reset() {
+    const s = this.scen, scripted = Array.isArray(s.a);
+    Object.assign(this, { rand: makeRand(this.seed), fx: makeRand(this.seed + 99), parts: [], trauma: 0, zoom: 0, slowT: 0, impactAt: -9, T: 0, simT: 0,
+      frozenT: 0, hits: 0, blocks: 0, parries: 0, clashes: 0, koT: 0, freezes: [], victim: null, done: false, bank: this.cfg.hitstopBudget,
+      pend: null, adv: null, macro: null, combo: 1, nid: 0, fi: 0, shakeK: 1, hist: { tgt: [], disp: [], vx: [], y: [], hpA: [], hpB: [], stunA: [], stunB: [], fs: [] }, whiffs: 0, acts: [], inputs: [] });
+    if (!this.replaying) { this.log = []; this.checkpoints = []; this.sums = {}; this.desync = null; } // every frame since the start: [dt, input, macro], for rewind and replays
+    // a vs b, plus any extra fighters: { c: controller, x, team, over }; over: the fighter's own settings (aover / bover for a and b: inv, aiStyle, limits, aiSkill …)
+    const specs = [{ c: s.a, x: s.ax ?? (scripted ? 330 : 300), team: s.aTeam ?? 0, over: s.aover }, { c: s.b, x: s.bx ?? (scripted ? 375 : 500), team: s.bTeam ?? 1, over: s.bover }, ...(s.more || [])];
+    if (s.waves || s.survival || s.rumble || s.b === null) specs.length = 1; // b: null = solo, one fighter and no opponent at all // the enemies come in waves (nextWave), one by one (spawn) or as a rumble pool (addRumbler)
+    const chars = this.chars || [currentChar()];
+    this.fighters = specs.map((sp, i) => Object.assign(
+      new Fighter(this, sp.x, i < 2 ? 1 - 2 * i : sp.x < W / 2 ? 1 : -1, COLS[i % COLS.length], chars[Math.min(i, chars.length - 1)], sp.over),
+      { team: sp.team ?? i }));
+    [this.a, this.b] = this.fighters;
+    // weapons: one per fighter from the settings (on the floor in front, or in hand), plus the scenario's (items, aw / bw / more[].w = held)
+    this.items = []; this.shots = []; this.beams = []; this.limbs = [];
+    this.props = (s.props || []).map(p => ({ type: p.type, x: p.x, z: p.z || 0, hp: PROPS[p.type].hp, bendT: 0, bendDir: 0, lift: 0, vx: 0, vlift: 0 }));
+    // the random pool: the built-in arsenal, minus the synthetic 'limb' (a severed-limb weapon, never a starting pick)
+    // and 'lightsaber' (a bonus weapon, picked on purpose, not handed out at random) — named explicitly, not by
+    // position in WEAPONS, so a new built-in or a custom one never shifts who gets what for the same seed
+    const wt = this.cfg.weapon, pool = Object.keys(BASE_WEAPONS).filter(k => k !== 'limb' && k !== 'lightsaber'), pickW = () => wt === 'random' ? pool[Math.floor(this.rand() * pool.length)] : wt;
+    this.fighters.forEach((f, i) => {
+      const held = [s.aw, s.bw][i] ?? specs[i].w;
+      if (held) f.wield(held);
+      else if (WEAPONS[wt] || wt === 'random') {
+        const type = pickW();
+        if (this.cfg.weaponStart === 'held') f.wield(type); else this.drop(type, f.x + f.dir * 40);
+      }
+    });
+    for (const it of s.items || []) this.drop(it.type, it.x);
+    this.ctl = specs.map(sp => makeCtl(sp.c, this));
+    if (s.waves) { Object.assign(this, { wave: 0, waveT: 0, spawned: 0, downs: 0 }); this.nextWave(); }
+    if (s.survival) { Object.assign(this, { survT: 0, spawnT: 0, spawned: 0, downs: 0 }); this.spawn(); }
+    if (s.rumble) {
+      const pool = Object.keys(CHARS);
+      for (let i = pool.length - 1; i > 0; i--) { const j = Math.floor(this.rand() * (i + 1)); [pool[i], pool[j]] = [pool[j], pool[i]]; }
+      Object.assign(this, { rumblePool: pool, rumbleTeam: 1, spawned: 0 });
+      for (let i = 0; i < (this.cfg.rumbleStart || 4) - 1; i++) this.addRumbler();
+      this.b = this.fighters[1];
+    }
+    this.cam = this.b ? (this.a.x + this.b.x) / 2 : this.a.x;
+    s.init?.(this); // a scenario can set up a state (the animate preview's target: lying, dizzy, facing away)
+  }
+  // an enemy (a random built-in or the opponent's character) runs in from an edge, every other one from the left;
+  // the scenario's own bover (if any) applies to every one spawned this way too, not just the initial b
+  addFoe(x, left, over) {
+    const names = Object.keys(CHARS), opp = (this.chars || [currentChar()])[Math.min(1, (this.chars || [0]).length - 1)];
+    const ch = this.cfg.waveMix ? CHARS[names[Math.floor(this.rand() * names.length)]] : opp;
+    this.fighters.push(Object.assign(new Fighter(this, x, left ? 1 : -1, COLS[1 + this.spawned++ % (COLS.length - 1)], ch, { ...this.scen.bover, ...over }), { team: 1 }));
+    this.ctl.push(makeCtl('ai', this));
+  }
+  // rumble: one more fighter runs in, its own foe, with a character drawn from the shrinking pool (never repeating)
+  addRumbler() {
+    if (!this.rumblePool.length) return;
+    const name = this.rumblePool.pop(), opp = (this.chars || [currentChar()])[Math.min(1, (this.chars || [0]).length - 1)];
+    const ch = this.cfg.rumbleMix === false ? opp : (CHARS[name] || opp);
+    const left = this.spawned % 2 === 1, team = this.rumbleTeam++;
+    this.fighters.push(Object.assign(new Fighter(this, left ? 50 + 12 * this.spawned : W - 50 - 12 * this.spawned, left ? 1 : -1, COLS[team % COLS.length], ch, this.scen.bover), { team }));
+    this.ctl.push(makeCtl('ai', this));
+    this.spawned++;
+  }
+  // survival: the enemies down a while leave, a new one runs in with health grown by the minutes survived and the enemies down
+  spawn() {
+    const keep = this.fighters.map((f, i) => !i || !f.ko || this.survT - f.downAt < 1);
+    for (const k of ['fighters', 'ctl', 'acts']) this[k] = this[k].filter((_, i) => keep[i]);
+    const c = this.cfg, left = this.spawned % 2 === 1;
+    this.addFoe(left ? 50 : W - 50, left, { health: Math.max(1, Math.round(c.health * c.survHp * (1 + c.survHpTime * this.survT / 60 + c.survHpKill * this.downs))) });
+    this.b = this.fighters[1];
+  }
+  // the next wave: the knocked-out enemies leave, new ones run in from both edges (a random built-in or the opponent's character)
+  nextWave() {
+    const keep = this.fighters.map((f, i) => !i || !f.ko);
+    this.downs += keep.filter(k => !k).length;
+    for (const k of ['fighters', 'ctl', 'acts']) this[k] = this[k].filter((_, i) => keep[i]);
+    const n = WAVES[this.cfg.waves](++this.wave);
+    for (let i = 0; i < n; i++) { const left = i % 2 === 1; this.addFoe(left ? 50 + i * 12 : W - 50 - i * 12, left); }
+    this.b = this.fighters[1];
+    if (this.wave > 1) this.a.hp = Math.min(this.cfg.health, this.a.hp + this.cfg.health * this.cfg.waveHeal);
+    this.a.say(`WAVE ${this.wave}`);
+  }
+  // a character was edited: fighters wearing the old build switch to the new one mid-fight
+  swapChar(from, to) {
+    if (this.chars) this.chars = this.chars.map(c => c === from ? to : c);
+    for (const f of this.fighters) if ((f.ch.base || f.ch) === from) f.setChar(variant(to, f.stanceI, f.ch.weapon));
+    this.checkpoints = []; // they hold the old build
+  }
+  // ---------- weapons lying around or flying (see Fighter.letGo) ----------
+  drop(type, x) { this.items.push({ type, x, y: this.groundY - 2, z: 0, rot: 0, vx: 0, vy: 0, spin: 0, live: false, rest: true }); }
+  // the lying weapon a fighter stands over, or null
+  itemNear(f) {
+    let best = null;
+    for (const it of this.items) if (it.rest && !it.taker && Math.abs(it.x - f.x) < 40 && Math.abs(it.z - f.z) < 20 && (!best || Math.abs(it.x - f.x) < Math.abs(best.x - f.x))) best = it;
+    // settled limbs are pickable like weapons
+    for (const limb of this.limbs) if (limb.vx === 0 && limb.vy === 0 && Math.abs(limb.x - f.x) < 40 && Math.abs((limb.z || 0) - f.z) < 20 && (!best || Math.abs(limb.x - f.x) < Math.abs(best.x - f.x))) best = limb;
+    return best;
+  }
+  // a standing moveable prop a fighter is next to, to grab and throw (Fighter.weaponGrab)
+  propNear(f) {
+    let best = null;
+    for (const p of this.props) if (PROPS[p.type].moveable && !p.taker && Math.abs(p.x - f.x) < 40 && Math.abs(p.z - f.z) < 20 && (!best || Math.abs(p.x - f.x) < Math.abs(best.x - f.x))) best = p;
+    return best;
+  }
+  foes(f) { return this.fighters.filter(o => o.team !== f.team && !o.ko); }
+  nearestFoe(f) {
+    let best = null;
+    for (const o of this.foes(f)) if (!best || Math.abs(o.x - f.x) < Math.abs(best.x - f.x)) best = o;
+    return best;
+  }
+  get frozen() { return this.fighters.some(f => f.freeze > 0); }
+
+  // one frame of wall time; inp = the human's input for this frame (edges included), inp2 = a second human's ('human2': a replay branch
+  // where you took over P2). feed (the replay editor's branches): (keys, frame) → [inp, inp2], e.g. P1's recorded inputs and your keys
+  advance(raw, inp, inp2 = NOIN) {
+    if (this.done) return;
+    if (this.playback && !this.replaying) { // a replay file: its frames instead of the live input; at the end it stays on the last frame
+      const e = this.playback.frames[this.log.length], pb = this.playback;
+      if (!e) { if (!pb.over && this.desync === null && pb.end && this.stateHash() !== pb.end) this.desync = this.log.length; pb.over = true; return; }
+      [raw, inp] = e; inp2 = e[3] || NOIN;
+      if (e[2]) { this.macro = new Script(parseMacro(e[2])); this.macroSeq = e[2]; }
+    } else if (this.feed && !this.replaying) [inp, inp2] = this.feed(inp, this.fi);
+    const to = this.scen.takeover; // a branch: from frame at, you play that side (it was the AI or the recording before)
+    if (to && this.fi === to.at) this.ctl[to.side - 1] = to.side === 1 ? 'human' : 'human2';
+    this.fi++;
+    if (!this.replaying) {
+      if (this.log.length % CHECK === 0) this.checkpoint();
+      this.log.push([raw, inp, this.macroSeq, ...Object.values(inp2).some(Boolean) ? [inp2] : []]); this.macroSeq = null; // a macro started this frame replays too
+    }
+    const slow = this.slowT > 0 && !this.frozen; // finisher slow-mo starts once the freeze is over
+    if (slow) this.slowT -= raw;
+    this.combo = Math.max(1, ...this.fighters.map(f => f.combo)); // the longest running combo drives Combo escalation
+    const dt = raw * this.cfg.timeScale * (slow ? this.cfg.slowmoRate : 1) * clamp(1 + this.cfg.comboTime * (this.combo - 1), 0.2, 3);
+    if (dt <= 0) return;
+    // fixed-size substeps (<= 1/120 s) keep springs and physics identical at any refresh rate
+    const n = Math.ceil(dt * 120), log = this.log;
+    // a round that restarts (loop) ends the frame there: the new round's log starts clean, so a replay saved from it starts where it did
+    const later = x => ({ ...x, hop: false, punch: false, kick: false, special: false }); // edges are the first substep's only
+    for (let i = 0; i < n && !this.done && this.log === log; i++) this.step(dt / n, i ? later(inp) : inp, i ? later(inp2) : inp2);
+    for (const f of this.fighters) if (f.freeze <= 0) f.recordTrail();
+    const h = this.hist, j = this.cfg.scope;
+    h.tgt.push(this.a.target[j] ?? 0); h.disp.push(this.a.disp[j] ?? 0); h.vx.push(this.a.vx); h.y.push(this.a.y);
+    h.hpA.push(this.a.hp); h.hpB.push(this.b?.hp ?? 0); h.stunA.push(this.a.stunM); h.stunB.push(this.b?.stunM ?? 0);
+    h.fs.push([frameState(this.a), this.b ? frameState(this.b) : 'idle']);
+    if (this.ctl[0] === 'human') this.logInput(inp);
+    if (h.tgt.length > HIST) for (const k in h) h[k].shift();
+  }
+
+  // rewind: back n frames. The fight is deterministic, so it restarts and replays the logged frames (with the current settings)
+  // back n frames: from the last checkpoint at or before that frame (else the start), replaying the logged frames after it
+  rewind(n) {
+    const to = Math.max(0, this.log.length - n), log = this.log.slice(0, to), cps = this.checkpoints.filter(c => c.i <= to), cp = cps[cps.length - 1];
+    this.done = false; this.replaying = true;
+    if (cp) this.restore(cp.s); else this.reset();
+    for (const [dt, inp, mq, inp2] of log.slice(cp ? cp.i : 0)) { if (mq) this.macro = new Script(parseMacro(mq)); this.advance(dt, inp, inp2); }
+    this.replaying = false; this.log = log; this.checkpoints = cps;
+    for (const i in this.sums) if (i > to) delete this.sums[i];
+  }
+  // every CHECK frames: a checksum (a replay compares them: desync = first frame that differs) and a copy of the whole fight state;
+  // the last 60 copies stay, older ones thin out to one per 10 (memory stays bounded, rewinding far back replays at most 10 of them)
+  checkpoint() {
+    const i = this.log.length, h = this.sums[i] = this.stateHash(), want = this.playback?.sums[i];
+    if (want && want !== h && this.desync === null) this.desync = i;
+    const cps = this.checkpoints, old = cps.length - 60;
+    cps.push({ i, s: cloneState(this, new Map(), KEEP) });
+    if (old > 0 && cps[old].i % (CHECK * 10)) cps.splice(old, 1);
+  }
+  restore(s) {
+    const memo = new Map([[s, this]]);
+    for (const k of Object.keys(s)) this[k] = cloneState(s[k], memo);
+    for (const f of this.fighters) { f.poseHist = []; f.trail = []; } // shared, not copied (Fighter.byRef): they'd hold frames after this one
+  }
+  stateHash() {
+    return hashNums([this.rand.seed, this.hits, this.blocks, this.clashes, this.simT, ...this.items.flatMap(it => [it.x, it.y]), ...this.limbs.flatMap(l => [l.x, l.y, l.t]), ...this.props.flatMap(p => [p.hp ?? 0, p.bendT, p.x, p.lift, p.vx, p.vlift]), ...this.shots.flatMap(s => [s.x, s.y, s.t, s.dur]),
+      ...this.beams.flatMap(b => [b.t, b.hit ? 1 : 0]), ...this.fighters.flatMap(f => [f.x, f.y, f.z, f.vx, f.vy, f.hp, f.dir, f.action?.i ?? -1, f.action?.t ?? 0])]);
+  }
+  // a running key macro (keys.js) presses its steps on top of the keys held
+  withMacro(inp, f, o, h) {
+    if (!this.macro || !o) return inp;
+    const m = this.macro.input(f, o, h);
+    if (this.macro.done) this.macro = null;
+    return Object.fromEntries(Object.keys(NOIN).map(k => [k, inp[k] || m[k]]));
+  }
+  // input display: the human's input in numpad notation (6 = forward, 2 = down, 8 = up…) + buttons, repeats merged
+  logInput(i) {
+    const x = (i.right - i.left) * this.a.dir, n = 5 + x + (i.down ? -3 : i.up ? 3 : 0);
+    const b = (i.punch ? 'P' : '') + (i.kick ? 'K' : '') + (i.special ? 'S' : '') + (i.guard ? 'G' : '');
+    const last = this.inputs[this.inputs.length - 1];
+    if (last && last.n === n && last.b === b && (!b || b === 'G')) last.f++; // a held guard merges too
+    else { this.inputs.push({ n, b, f: 1 }); if (this.inputs.length > 20) this.inputs.shift(); }
+  }
+
+  step(h, inp, inp2 = NOIN) {
+    const cfg = this.cfg;
+    this.T += h; this.simT += h;
+    this.trauma = Math.max(0, this.trauma - h * cfg.traumaDecay);
+    this.zoom *= Math.exp(-h * 10);
+    this.bank = Math.min(cfg.hitstopBudget, this.bank + h * cfg.hitstopBudget);
+    if (this.frozen) this.frozenT += h;
+    this.updateParticles(h); this.updateItems(h); this.updateLimbs(h); this.updateShots(h); this.updateBeams(h);
+
+    const fs = this.fighters, tg = fs.map(f => this.nearestFoe(f));
+    const ins = this.koT ? fs.map(() => NOIN) : this.ctl.map((c, i) => c === 'human' ? this.withMacro(inp, fs[i], tg[i], h) : c === 'human2' ? inp2 : !c || !tg[i] ? NOIN : c.input(fs[i], tg[i], h));
+    fs.forEach((f, i) => f.bufferInput(ins[i]));
+    // recording for the replay dummy: one entry per substep the human is not frozen, directions relative to facing
+    if (this.tape && !this.replaying && this.ctl[0] === 'human' && this.a.freeze <= 0) {
+      const i = ins[0], d = this.a.dir > 0;
+      this.tape.push({ fwd: d ? i.right : i.left, back: d ? i.left : i.right, up: i.up, down: i.down, hop: i.hop, punch: i.punch, kick: i.kick, special: i.special, guard: i.guard, punchHeld: i.punchHeld, kickHeld: i.kickHeld, specialHeld: i.specialHeld });
+    }
+    const moving = fs.filter(f => f.freeze > 0 ? (f.freeze -= h, false) : true); // hit stop: a frozen fighter sits out the substep
+    moving.forEach(f => f.update(h, ins[fs.indexOf(f)]));
+    // same-frame trades: every fighter's strikes are found before any lands, so two blows on one frame both hit; a strike beats a throw
+    const landed = [];
+    moving.forEach(f => f.strike(this.foes(f), landed));
+    for (const l of landed) if (!l.a.m.throw) this.onHit(l.f, l.o, l.h, l.m, l.o.defend(l.f, l.a.m, l.key));
+    for (const l of landed) if (l.a.m.throw && l.f.action === l.a && (l.o.free || l.a.m.catchFly && l.o.kd === 'fly') && !l.o.heldBy) l.f.seize(l.o);
+    this.updateProps(h);
+    // push apart by the bodies' extents (unless someone is knocked down, or held in a throw: pinned at its spot), then face the nearest foe
+    for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
+      const a = fs[i], b = fs[j], d = b.x - a.x;
+      // level (both against a wall): the one moving, else facing, that way more ends up nearer it, so a dash into the corner gets past
+      const sd = Math.abs(d) > 0.5 ? Math.sign(d) : Math.sign(b.vx - a.vx) || Math.sign(b.dir - a.dir) || Math.sign(d) || 1;
+      // the gap the two bodies need: the facing sides of their extents (a centaur's horse body reaches far in front)
+      const side = (f, toward) => f.ch.extent[toward === f.dir ? 1 : 0], need = side(a, sd) + side(b, -sd);
+      // flyHits: a flying body clips whoever it passes through instead of passing clean through it (the normal push-apart
+      // below is skipped for this pair either way, since the usual !a.kd && !b.kd guard already excludes a flying fighter)
+      if (cfg.flyHits && (a.kd === 'fly') !== (b.kd === 'fly') && a.heldBy !== b && b.heldBy !== a) {
+        const flier = a.kd === 'fly' ? a : b, still = flier === a ? b : a;
+        if (!still.kd && !flier.flyHit.includes(still.id) && (cfg.flyChain || !flier.flyHit.length) &&
+          Math.hypot(flier.vx, flier.vy) >= cfg.flyMinSpeed &&
+          Math.abs(d) < need && Math.abs(a.y - b.y) < 60 && Math.abs(a.z - b.z) < cfg.zReach) this.flyClip(flier, still);
+        continue;
+      }
+      if (Math.abs(d) < need && Math.abs(a.y - b.y) < 60 && Math.abs(a.z - b.z) < cfg.zReach && !a.kd && !b.kd && a.heldBy !== b && b.heldBy !== a) {
+        // a dash that began passing keeps passing while it is still dashing inside the other body
+        if (a.passT > 0 || b.passT > 0) { for (const f of [a, b]) if (f.passT > 0 && f.dashT > 0) f.passT = Math.max(f.passT, 2 * h); continue; }
+        // pushed apart, but never into a wall: the one against it stays, the other takes the whole push
+        const gap = need - Math.abs(d), ax = a.x - gap / 2 * sd, bx = b.x + gap / 2 * sd;
+        const k = Math.max(0, 40 - Math.min(ax, bx)) - Math.max(0, Math.max(ax, bx) - (W - 40));
+        a.x = ax + k; b.x = bx + k;
+      }
+    }
+    fs.forEach((f, i) => { if (tg[i] && !f.action && f.free && f.grounded) f.dir = (Math.sign(tg[i].x - f.x) || f.dir) * (f.away ? -1 : 1); });
+    // whiff: an attack that ended (or was interrupted) without touching anyone
+    fs.forEach((f, i) => { const a = this.acts[i]; if (a && a !== f.action && a.m.power && !a.hit) this.whiffs++; this.acts[i] = f.action; });
+
+    // frame advantage of the last hit: who can act first afterwards, in 60 fps frames (+ = attacker)
+    const pd = this.pend;
+    if (pd) {
+      if (pd.at === null && idle(pd.att)) pd.at = this.simT;
+      if (pd.vt === null && idle(pd.vic)) pd.vt = this.simT;
+      if (pd.at !== null && pd.vt !== null) { this.adv = Math.round((pd.vt - pd.at) * 60); this.pend = null; }
+    }
+
+    // rumble: a fresh one runs in whenever fewer than rumbleThreshold stand and the pool has one left; last team standing ends it (below)
+    if (this.scen.rumble) {
+      const alive = fs.filter(f => !f.ko);
+      if (new Set(alive.map(f => f.team)).size > 1 && alive.length < (this.cfg.rumbleThreshold || 4) && this.rumblePool.length) this.addRumbler();
+    }
+    // endless waves: a moment after the last enemy falls the next wave comes; only your K.O. ends the round
+    if (this.scen.waves && !this.a.ko) { if (this.foes(this.a).length) this.waveT = 0; else if ((this.waveT += h) > 1.2) this.nextWave(); }
+    // survival: each enemy down counts (and heals) once; a new one comes every survEvery s while fewer than survMax stand, soon when none do
+    else if (this.scen.survival && !this.a.ko) {
+      this.survT += h;
+      for (const f of fs) if (f.ko && f !== this.a && f.downAt === undefined) { f.downAt = this.survT; this.downs++; this.a.hp = Math.min(this.cfg.health, this.a.hp + this.cfg.health * this.cfg.survHeal); }
+      const up = this.foes(this.a).length;
+      if (up >= this.cfg.survMax) this.spawnT = 0; else if ((this.spawnT += h) >= (up ? this.cfg.survEvery : Math.min(1, this.cfg.survEvery))) { this.spawnT = 0; this.spawn(); }
+    }
+    // a round ends once only one team is still standing
+    else if (!this.koT && fs.some(f => f.ko) && new Set(fs.filter(f => !f.ko).map(f => f.team)).size <= 1) this.koT = 2.5;
+    // the round is over: the controllers pause, each survivor plays its win move once it is free on the floor (winPose)
+    if (this.koT) for (const f of fs) if (!f.ko && !f.won && f.free && f.grounded && !f.action && f.c('winPose') && f.ch.moves.win) { f.won = true; f.start('win'); }
+    const p = this.scen.period;
+    if (p && this.simT >= p || this.koT && (this.koT -= h) <= 0) { if (this.loop) this.reset(); else this.done = true; }
+  }
+
+  // ---------- juice ----------
+  onHit(att, vic, hit, m, def) {
+    if (vic.c('inv') === 'untouchable') return; // nothing lands on it: not the impact tool, a counter or a throw either
+    const cfg = this.cfg, pt = hit.pt, hp0 = vic.hp;
+    const note = () => this.ev(att, def || 'hit', att.action?.name || m.name || '', { vic: vic.id, dmg: hp0 - vic.hp, combo: vic.combo, height: m.height, ...(m.chain ? { chain: m.chain } : {}) });
+    this.pend = { att, vic, at: null, vt: null };
+    if (def) { // blocked or parried: a shorter freeze and a ring, no combo
+      if (def === 'catch') { vic.catchHit(att, hit); return note(); }
+      if (def === 'parry') { vic.parryHit(att); this.parries++; if (cfg.slowParry) this.slowT = Math.max(this.slowT, cfg.slowParry); } else { vic.blockHit(att, m); this.blocks++; }
+      this.sound('block', pt[0]);
+      const hs = (m.stop || cfg.hitstop * m.power) * cfg.powerScale * (def === 'parry' ? 1.2 : 0.5);
+      vic.freeze = hs; att.freeze = Math.max(att.freeze, hs); // (max: in a trade the attacker was just struck too)
+      this.trauma = Math.min(1, this.trauma + cfg.traumaBlock * m.power * cfg.powerScale);
+      this.parts.push({ t: 'ring', x: pt[0], y: pt[1], z: vic.z, life: 0.16, max: 0.16, col: def === 'parry' ? '#2c6fb0' : '#888' });
+      return note();
+    }
+    const ko0 = vic.ko, ck = vic.takeHit(att, m, hit), ko = vic.ko && !ko0;
+    note();
+    const fin = vic.kd === 'fly', power = m.power * cfg.powerScale * (fin ? cfg.hitstopFin : 1);
+    // freeze shrinks along a combo, and a budget caps total frozen time so long strings don't turn to stop-motion.
+    // a fly chain holds the freeze a little longer each domino hop instead, the same beat a real combo finisher gets
+    const n = vic.combo - 1, want = (m.stop || cfg.hitstop * m.power) * cfg.powerScale * (fin ? cfg.hitstopFin : 1) * cfg.hitstopDecay ** n *
+      Math.max(0, 1 + cfg.comboStop * n) * (m.chain ? 1 + cfg.flyChainShake * (m.chain - 1) : 1);
+    let hs = want;
+    if (cfg.hitstopBudget > 0) { hs = Math.min(hs, this.bank); this.bank -= hs; }
+    vic.freeze = hs; att.freeze = Math.max(att.freeze, hs * cfg.hitstopAtk);
+    this.freezes.push({ hs, want, fin });
+    if (this.freezes.length > 12) this.freezes.shift();
+    this.hits++;
+    this.trauma = Math.min(1, this.trauma + cfg.traumaHit * power);
+    this.shakeK = 1 + cfg.comboShake * n + (m.chain ? cfg.flyChainShake * (m.chain - 1) : 0);
+    this.hitPt = pt; // world point the shake kicks away from (shakeBias); stale is harmless, trauma gates it to ~0 anyway
+    this.zoom += cfg.zoomPunch * power * (1 + cfg.comboZoom * n);
+    if (fin && cfg.slowmo) this.slowT = cfg.slowmoT;
+    if (ck > 1 && cfg.slowCounter) this.slowT = Math.max(this.slowT, cfg.slowCounter);
+    if (ko && cfg.slowKO) this.slowT = cfg.slowKO;
+    if (ko && cfg.koFreeze) for (const f of this.fighters) f.freeze = Math.max(f.freeze, cfg.koFreeze); // the whole fight holds its breath
+    // a finisher, a hard hit, or a multi-victim fly chain all earn the punch-in - a 3-deep domino reads as big as a real finisher
+    if (fin || power > 1.5 || (m.chain && m.chain > 1)) { this.zoom += cfg.punchIn; this.impactAt = this.T; }
+    this.victim = vic;
+    // the striking key's spark style (key event spark); the plain sparks still draw their random numbers so a style changes no fight.
+    // unset, while the attacker holds a weapon, falls back to a per-class default instead of the plain unarmed look
+    const st = att.action?.m.keys?.[att.action.i]?.spark ?? WEAPON_SPARK[att.weapon?.cls];
+    this.sound(power > 1.5 ? 'thud' : 'hit', pt[0]);
+    if (cfg.sparks > 0) {
+      const col = att.col[0]; // tints the hit's sparks/flash/ring to the attacker's own colour
+      if (st !== 'none') this.parts.push({ t: 'ring', x: pt[0], y: pt[1], z: vic.z, life: 0.16, max: 0.16, col });
+      for (let i = 0; i < cfg.sparks * power; i++) {
+        const a = this.rand(-0.8, 0.8) + (att.dir > 0 ? 0 : Math.PI), s = this.rand(250, 700), life = this.rand(0.12, 0.3);
+        if (st !== 'none' && st !== 'slash') this.parts.push({ t: 'spark', x: pt[0], y: pt[1], z: vic.z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, w: st === 'heavy' ? 2 : 1, col });
+      }
+      if (st && st !== 'none' && st !== 'hit') this.spark(st, pt, vic.z, att.dir, col);
+    }
+  }
+  // flyHits: a flying body (flier) passes through still, instead of clean through it. Built as a synthetic move so it
+  // goes through the same onHit/takeHit pipeline as a real attack (hit stop, shake, sparks, stats, events, weight in
+  // the knockback) - flier.dir is faced along its own travel for this, then restored, so the victim is punted onward
+  // the way the flier was already going, pinball-style, rather than toward whichever way the flier happened to be facing
+  flyClip(flier, still) {
+    const cfg = this.cfg;
+    flier.flyHit.push(still.id);
+    // weight both ways: a heavy flier bulldozes a light victim, a light one barely budges something heavier
+    const wr = flier.ch.stats.weight / still.ch.stats.weight;
+    // each domino hop (flier.chainN) hits gentler (flyDamageDecay) but shakes the screen more (flyChainShake) than the last
+    const decay = cfg.flyDamageDecay ** flier.chainN;
+    const m = { name: 'clip', chain: flier.chainN + 1, power: cfg.flyPower * (1 + cfg.flyChainShake * flier.chainN), height: 'mid', stun: 0.35,
+      damage: cfg.flyDamage * decay, knock: Math.abs(flier.vx) * cfg.flyKnock * wr * decay,
+      launch: cfg.flyLaunch ? Math.abs(flier.vy) * cfg.flyKnock * wr * decay : 0, kd: cfg.flyLaunch };
+    const savedDir = flier.dir;
+    flier.dir = Math.sign(flier.vx) || flier.dir;
+    this.onHit(flier, still, { pt: [still.x, still.y - still.ch.extent[1] / 2], bone: still.ch.by[still.ch.ids[0]] }, m, null);
+    still.chainN = flier.chainN + 1; // takeHit (run via onHit above) reset this to 0, like any fresh launch; correct it to this domino's real depth
+    flier.dir = savedDir;
+    flier.vx *= cfg.flyDrag; flier.vy *= cfg.flyDrag;
+  }
+  // a styled hit spark (key event spark), from the effects' own random numbers: heavy = a big flash and ring, slash = a cut across the
+  // point, blunt = a flash with chunky bits
+  // col (optional): tints flash/ring/spark/slash to the attacker's own colour instead of the fixed defaults (drawParticles)
+  spark(st, pt, z, dir, col) {
+    const r = this.fx, P = this.parts;
+    if (st === 'slash') { const a = r(-1.1, -0.5) * dir; P.push({ t: 'slash', x: pt[0], y: pt[1], z, a, life: 0.18, max: 0.18, col }); return; }
+    if (st === 'explosion') { // a bigger blunt: wider flash and ring, a shower of sparks, extra screen shake
+      P.push({ t: 'flash', x: pt[0], y: pt[1], z, r: 54, life: 0.22, max: 0.22, col });
+      P.push({ t: 'ring', x: pt[0], y: pt[1], z, life: 0.4, max: 0.4, big: true, col });
+      for (let i = 0; i < 14; i++) { const a = r(0, 7), s = r(200, 500), life = r(0.25, 0.5); P.push({ t: 'spark', x: pt[0], y: pt[1], z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, w: 3, col }); }
+      this.trauma = Math.min(1, this.trauma + 0.6);
+      return;
+    }
+    P.push({ t: 'flash', x: pt[0], y: pt[1], z, r: st === 'heavy' ? 34 : st === 'impact' ? 44 : 22, life: st === 'impact' ? 0.18 : 0.12, max: st === 'impact' ? 0.18 : 0.12, col });
+    if (st === 'heavy' || st === 'impact') P.push({ t: 'ring', x: pt[0], y: pt[1], z, life: st === 'impact' ? 0.32 : 0.28, max: st === 'impact' ? 0.32 : 0.28, big: true, col });
+    if (st === 'blunt') for (let i = 0; i < 5; i++) {
+      const a = r(0, 7), s = r(150, 400), life = r(0.15, 0.3);
+      P.push({ t: 'spark', x: pt[0], y: pt[1], z, vx: Math.cos(a) * s, vy: Math.sin(a) * s, life, max: life, w: 2.5, col });
+    }
+  }
+  // an event for the replay editor (rec is set by it, outside the fight): never read back, so the fight plays the same with or without it
+  ev(f, type, name, data) { if (this.rec && !this.replaying) this.rec({ f: this.log.length - 1, type, who: f.id, name, data }); }
+  // a sound (sound.js) for the live fight only: rewinds, replays and the other cells stay silent
+  sound(n, x) { if (this.sfx && !this.replaying) this.sfx(n, x / W); }
+  // two active strikes met (see Fighter.clashWith): both moves stop, both recoil apart in a short stun, sparks,
+  // and a breakable weapon on either side wears down (cl.aWeapon / cl.bWeapon: which side met it with one)
+  clash(a, b, cl) {
+    const cfg = this.cfg, stun = cfg.clashStun, pt = cl.pt;
+    for (const [f, o] of [[a, b], [b, a]]) {
+      f.buffer = null; f.start(makeHurt(f.ch.hurt.high[0], stun, this.rand, f.st.pose)); f.hurtT = stun;
+      f.vx = Math.sign(f.x - o.x || -f.dir) * cfg.clashPush; f.freeze = cfg.hitstop * 1.5; f.say('CLASH');
+    }
+    if (cl.aWeapon) a.wearWeapon();
+    if (cl.bWeapon) b.wearWeapon();
+    this.clashes++;
+    this.trauma = Math.min(1, this.trauma + 0.2);
+    this.parts.push({ t: 'ring', x: pt[0], y: pt[1], z: a.z, life: 0.2, max: 0.2, col: '#d68c14' });
+    for (let i = 0; i < 8; i++) {
+      const ang = this.rand(0, Math.PI * 2), sp = this.rand(200, 600), life = this.rand(0.1, 0.25);
+      this.parts.push({ t: 'spark', x: pt[0], y: pt[1], z: a.z, vx: Math.cos(ang) * sp, vy: Math.sin(ang) * sp, life, max: life });
+    }
+  }
+  // the impact tool: a blow at world point (x, y) pushed by (dx, dy) (longer = harder; a long one knocks down),
+  // on the fighter whose bone passes nearest; false if no body is near
+  poke(x, y, dx, dy) {
+    let best = null, bd = 25;
+    for (const f of this.fighters.filter(f => !f.hidden)) {
+      const P = f.body();
+      for (const b of f.ch.bones) {
+        const d = distSeg([x, y], b.shape === 'circle' ? P[b.id] : P[b.parent || 'hip'], P[b.id]) - (b.shape === 'circle' ? b.len : 0);
+        if (d < bd) { bd = d; best = [f, b]; }
+      }
+    }
+    if (!best) return false;
+    const [vic, bone] = best, len = Math.hypot(dx, dy), p = clamp(len / 60, 0.2, 3);
+    this.strike(vic, bone, [x, y], { power: p, knock: Math.abs(dx) * 6, launch: Math.max(0, -dy) * 6, kd: p >= 1, stun: 0.25 + 0.1 * p, damage: 0, height: dy > len / 2 ? 'low' : 'mid' }, Math.sign(dx) || -vic.dir);
+    return true;
+  }
+  // a blow m (a move's hit properties) on a fighter's bone at pt from dir's side (1: travelling right), by nobody: the other fighter stands in as the attacker
+  strike(vic, bone, pt, m, dir) {
+    const att = Object.assign(Object.create(this.fighters.find(f => f !== vic)), { dir });
+    this.onHit(att, vic, { pt, bone }, m, null);
+    this.pend = null;
+  }
+  dust(x, y, imp, z = 0) {
+    if (this.cfg.squash <= 0) return;
+    for (let i = 0; i < 3 + imp * 6; i++) {
+      const life = this.rand(0.25, 0.45);
+      this.parts.push({ t: 'dust', x: x + this.rand(-8, 8), y: y - 2, z, vx: this.rand(-1, 1) * 140 * imp, vy: -this.rand(10, 50), r: this.rand(2, 5), life, max: life });
+    }
+  }
+  updateParticles(dt) {
+    const parts = this.parts;
+    for (let i = parts.length - 1; i >= 0; i--) {
+      const p = parts[i];
+      if ((p.life -= dt) <= 0) { parts.splice(i, 1); continue; }
+      if (p.vx !== undefined) {
+        const drag = Math.exp(-(p.t === 'spark' ? 6 : 4) * dt);
+        p.vx *= drag; p.vy *= drag; p.x += p.vx * dt; p.y += p.vy * dt;
+      }
+    }
+  }
+}
