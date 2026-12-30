@@ -1433,6 +1433,15 @@ test('bufferT: a button pressed while a move recovers plays once the fighter is 
   assert.equal(moves(0.28, 0.05), 2, 'short buffer: a press close to the end still plays');
 });
 
+test('proximity normals: neutral J right next to the foe plays closePunch when closeRange is on and the slot is bound', () => {
+  const seen = (cfg, bx) => run(`(() => { const ch = makeCharacter({ ...CHAR_DEFS.stick, binds: { ...CHAR_DEFS.stick.binds, closePunch: 'elbow' } });
+    const w = new World({ a: ['punch'], b: 'dummy', ax: 330, bx: ${bx}, cfg: ${JSON.stringify(cfg)} }, {}, 7, [ch, CHARS.stick]); w.loop = false;
+    for (let i = 0; i < 3; i++) w.advance(1/60, NOIN); return w.a.action?.name; })()`);
+  assert.equal(seen({ closeRange: 50 }, 372), 'elbow', 'close: the close version');
+  assert.equal(seen({ closeRange: 50 }, 450), 'jab', 'out of range: the usual jab');
+  assert.equal(seen({}, 372), 'jab', 'off by default');
+});
+
 test('guard meter, burst and recoverable health: each off by default, each does its job when on', () => {
   const go = (a, b, cfg) => run(`(() => { const w = new World({ a: ${a}, b: ${b}, ax: 330, bx: 372, cfg: ${JSON.stringify(cfg)} }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
     const said = new Set(); let red = 0;

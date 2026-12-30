@@ -85,6 +85,7 @@ const SCHEMA = [
   { k: 'jugglePoints', v: 0, min: 0, max: 20, step: 1, tip: 'Juggle points: each hit on an airborne or lying fighter spends the move\'s juggle cost (1 unset) from this pool, refilled when it is back on its feet; a hit it can\'t pay for passes through. 0 = no limit.' },
   { k: 'otg', v: 'flagged', opts: ['off', 'flagged', 'all'], tip: 'Off the ground: which moves can hit a fighter lying on the floor (it pops up).',
     optTips: { off: 'Nothing hits a downed fighter.', flagged: 'Only moves marked otg (stomp).', all: 'Every move.' } },
+  { k: 'closeRange', v: 0, min: 0, max: 80, step: 2, tip: 'Proximity normals: neutral J / K within this many px of the foe plays the close version (the closePunch / closeKick slots, bound in animate). 0 = off.' },
   { k: 'motionWindow', v: 0.3, min: 0.1, max: 0.8, step: 0.05, tip: 'How long (s) the directions of a special motion (↓↘→ …) stay valid.' },
   { k: 'bufferT', v: 0.2, min: 0.02, max: 0.4, step: 0.01, tip: 'Input buffer: how long (s) a button pressed while busy (in a move, hitstun, a landing) is kept and played as soon as the fighter is free. Cleared by a block, parry or grab. 0.2 = 12 frames.' },
   { k: 'inputLeniency', v: 0.05, min: 0, max: 0.2, step: 0.01, tip: 'How long (s) guard held or freshly pressed still counts, so P+G throws (K+G, S+G) do not need guard on the exact same frame as the button. 0.05 = 3 frames; 0 = the exact same frame.' },
