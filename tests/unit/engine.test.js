@@ -1433,6 +1433,18 @@ test('bufferT: a button pressed while a move recovers plays once the fighter is 
   assert.equal(moves(0.28, 0.05), 2, 'short buffer: a press close to the end still plays');
 });
 
+test('stale moves, rage and wake-up throw protection: off by default, each changes the fight when on', () => {
+  const dmg = (cfg, low) => run(`(() => { const w = new World({ a: ['punch', 0.8, 'punch', 0.8, 'punch', 0.8, 'punch'], b: 'dummy', ax: 330, bx: 372, cfg: ${JSON.stringify(cfg)} }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    ${low ? 'w.a.hp = 10;' : ''} for (let i = 0; i < 260; i++) { w.advance(1/60, NOIN); w.b.x = 372; } return 100 - w.b.hp; })()`);
+  const plain = dmg({});
+  assert.ok(dmg({ staleMoves: 0.2 }) < plain, 'four jabs in a row: each later one does less');
+  assert.ok(dmg({ rage: 0.5 }, true) > dmg({}, true), 'low on health: rage hits harder');
+  assert.equal(dmg({}, true), plain, 'no rage by default');
+  const held = inv => run(`(() => { const w = new World({ a: [0.05, 'guard+punch'], b: 'dummy', ax: 330, bx: 362 }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    let h = false; for (let i = 0; i < 40; i++) { if (${inv}) w.b.throwInvT = 1; w.advance(1/60, NOIN); h ||= !!w.b.heldBy; } return h; })()`);
+  assert.ok(held(false), 'a throw catches a standing fighter'); assert.ok(!held(true), 'not one protected after getting up');
+});
+
 test('proximity normals: neutral J right next to the foe plays closePunch when closeRange is on and the slot is bound', () => {
   const seen = (cfg, bx) => run(`(() => { const ch = makeCharacter({ ...CHAR_DEFS.stick, binds: { ...CHAR_DEFS.stick.binds, closePunch: 'elbow' } });
     const w = new World({ a: ['punch'], b: 'dummy', ax: 330, bx: ${bx}, cfg: ${JSON.stringify(cfg)} }, {}, 7, [ch, CHARS.stick]); w.loop = false;

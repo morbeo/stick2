@@ -84,6 +84,13 @@ The move table shows hits, juggle and the flags.
 
 **Scenarios:** vs guard, vs low guard, parry, specials (S).
 
+### Stale moves, rage and wake-up throw protection
+
+Optional, each off by default (Stale moves, rage & wake-up settings).
+
+- **Stale moves** (`staleMoves`, `staleN`): each copy of the same move among the attacker's last `staleN` landed hits takes `staleMoves` off its damage (never below 10%).
+- **Rage** (`rage`, `rageAt`): at or below `rageAt` of its health, a fighter's hits do `rage` more damage.
+- **Wake-up throw protection** (`wakeThrowInv`): for that many seconds after getting up or a tech, a fighter can't be thrown.
 ### Guard meter, burst and recoverable health
 
 Optional, each off by default (Guard meter, burst & recoverable health settings).
