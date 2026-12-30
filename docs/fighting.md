@@ -89,6 +89,13 @@ Optional, each off by default (Stale moves, rage & wake-up settings).
 - **Stale moves** (`staleMoves`, `staleN`): each copy of the same move among the attacker's last `staleN` landed hits takes `staleMoves` off its damage (never below 10%).
 - **Rage** (`rage`, `rageAt`): at or below `rageAt` of its health, a fighter's hits do `rage` more damage.
 - **Wake-up throw protection** (`wakeThrowInv`): for that many seconds after getting up or a tech, a fighter can't be thrown.
+### Guard meter, burst and recoverable health
+
+Optional, each off by default (Guard meter, burst & recoverable health settings).
+
+- **Guard meter** (`guardAt`, `guardDrain`, `guardCrushStun`): blocked damage fills a grey bar. A full one crushes the guard (GUARD CRUSH): no guard, helpless for a moment. It drains while not blocking. Just guards don't fill it.
+- **Burst** (`burst`, `burstCost`, `burstPush`): in hitstun or blockstun on the ground, **G+S** spends super meter to end the stun at once; the attacker staggers and is blown away (BURST). Needs the super meter.
+- **Recoverable health** (`redHealth`, `redDelay`, `redRate`): that fraction of the damage taken is shown light in the health bar and comes back while the fighter is free and untouched for `redDelay` seconds. A K.O. keeps nothing.
 
 ## Combos and cancels
 
