@@ -1412,4 +1412,10 @@ test('combo feedback by default: shake and zoom grow along a combo, the fight it
   assert.ok(on.k > 1, 'shake grows along the combo: ' + on.k); assert.equal(off.k, 1);
   assert.equal(on.hash, off.hash, 'drawing only');
   assert.equal(run('PRESETS.spring.comboShake + PRESETS.spring.comboZoom'), 0, 'the no-juice presets turn it off');
+test('bufferT: a button pressed while a move recovers plays once the fighter is free only if pressed within bufferT of it', () => {
+  const moves = (gap, bufferT) => run(`(() => { const w = new World({ a: ['punch', ${gap}, 'punch'], b: 'dummy', ax: 200, bx: 420, cfg: { chains: 'none', bufferT: ${bufferT} } }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    let n = 0, prev = null; for (let i = 0; i < 90; i++) { w.advance(1/60, NOIN); const a = w.a.action; if (a && a !== prev) n++; prev = a; } return n; })()`);
+  assert.equal(moves(0.2, 0.2), 2, 'default 0.2 s: the early press is buffered into a second jab');
+  assert.equal(moves(0.2, 0.05), 1, 'short buffer: the same early press is dropped');
+  assert.equal(moves(0.28, 0.05), 2, 'short buffer: a press close to the end still plays');
 });
