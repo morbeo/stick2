@@ -25,7 +25,7 @@ class Fighter {
       kd: null, downT: 0, wake: null, won: false, wallB: false, bounces: 0, combo: 0, comboShown: 0, comboT: 0, comboPop: 0, lastHurt: null,
       sq: 0, sqv: 0, trail: [], poseHist: [], dirs: [], pressT: { punch: -1e9, kick: -1e9, special: -1e9 }, guardHeld: false, guardPressT: -1e9, used: [], juggles: 0, jugUsed: 0,
       z: 0, vz: 0, lane: 0, dashT: 0, wallJumpT: 0, passT: 0, invT: 0, after: [], afterT: 0, running: false, tap: null, prevIn: NOIN, flip: 0, spin: 0, airT: 0,
-      guarding: false, blockT: 0, parryT: 0, ko: false, label: '', labelT: 0, stunM: 0, power: 0, dizzyT: 0, reelT: 0, splatT: 0, splat: false, gb: false, heldBy: null, heldM: null, heldT: 0, heldAt: 0, blocked: null, flyT: 0, guardT: -9, stanceI: 0,
+      guarding: false, blockT: 0, parryT: 0, ko: false, label: '', labelT: 0, stunM: 0, gm: 0, red: 0, redT: 0, lastAtt: null, power: 0, dizzyT: 0, reelT: 0, splatT: 0, splat: false, gb: false, heldBy: null, heldM: null, heldT: 0, heldAt: 0, blocked: null, flyT: 0, guardT: -9, stanceI: 0,
       airJumps: 0, taking: null, lowAt: -9, superJ: false, airDodged: false, airDashed: false, dodgeT: 0, airDashT: 0, landT: 0, landK: 0, feet: [], planted: null, layerAt: {}, away: false, turnRate: 0, turnMid: null,
       stanceT: 0, stanceCd: {}, stanceUsed: [], morph: null, moveCount: {}, flyHit: [], chainN: 0 }); // time in the stance, when each stance was left, the stances taken (req.once), an auto morph, times each move has started (over.limits); flyHit: ids already clipped this flight (flyHits setting) - a plain array, not a Set, so it survives the replay checkpoint system's JSON state cloning; chainN: how many flyHits dominoes deep this flight is (0 = launched by a real attack)
     this.hp = this.c('health'); this.ch0 = ch.weapon ? armed(ch, '') : ch; // ch0: the character without its weapon
@@ -248,6 +248,8 @@ class Fighter {
     }
     if (this.kd === 'fly') this.flyT += dt;
     // in blockstun (guard scheme: P / K, motion: → S / ← S): a guard cancel strikes back, a push block shoves the attacker off
+    // burst: G+S in ground hitstun or blockstun, paid in super meter: free at once, the attacker reels away
+    if (c('burst') && c('superMeter') && this.hurtT > 0 && !this.kd && !this.ko && !this.heldBy && this.power >= c('burstCost') && inp.guard && inp.special && !(this.prevIn.guard && this.prevIn.special)) this.burstOut();
     if (this.blockT > 0 && !this.heldBy) {
       const p = this.prevIn, x = (inp.right - inp.left) * this.dir;
       const t = inp.punch && !p.punch ? 'bP' : inp.kick && !p.kick ? 'bK' : inp.special && !p.special && x ? (x > 0 ? 'b6S' : 'b4S') : '';
@@ -259,6 +261,10 @@ class Fighter {
     if (!inp[fwdK] || !this.free || this.action) this.running = false;
     this.dashT -= dt; this.wallJumpT -= dt; this.passT -= dt; this.invT -= dt; this.blockT -= dt; this.parryT -= dt; this.labelT -= dt; this.dodgeT -= dt; this.airDashT -= dt; this.landT -= dt; this.dizzyT -= dt; this.reelT -= dt; this.splatT -= dt;
     if (this.free) this.stunM = Math.max(0, this.stunM - c('dizzyDrain') * dt);
+    if (this.blockT <= 0) this.gm = Math.max(0, this.gm - c('guardDrain') * dt);
+    // recoverable health: back at redRate once free and untouched for redDelay
+    this.redT -= dt;
+    if (this.red > 0 && this.free && this.redT <= 0 && !this.ko) { const g = Math.min(this.red, c('redRate') * dt); this.red -= g; this.hp = Math.min(c('health'), this.hp + g); }
     if (this.grounded && !this.kd) this.jugUsed = 0; // back on its feet: the juggle pool refills
     // guard: held while free on the ground (or in the air: airGuard), and kept through blockstun; with ↓ it is a low guard (in the belt too)
     const busy = this.action && !this.action.m.hurt;
