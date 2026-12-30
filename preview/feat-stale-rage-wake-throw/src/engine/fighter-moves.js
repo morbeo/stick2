@@ -92,6 +92,9 @@ class FighterMoves {
     if (P && fwd && !i.down && !this.ch.weapon && Math.abs(this.vx) > this.c('maxSpeed') * 0.6 && has('dashPunch')) return has('dashPunch');
     // a direction × button table: ↘K = downFwdKick; a slot without a move falls back to its vertical (downKick), then to neutral
     const v = i.down ? 'down' : i.up ? 'up' : '', hz = fwd ? 'Fwd' : i.right !== i.left ? 'Back' : '';
+    // proximity normals: neutral J / K right next to the foe plays the close version (closePunch / closeKick), if bound
+    const cr = this.c('closeRange'), foe = cr && !v && !hz && this.w.nearestFoe(this);
+    if (foe && Math.abs(foe.x - this.x) <= cr && has('close' + B)) return has('close' + B);
     const slots = [v && hz && v + hz + B, v ? v + B : hz && hz.toLowerCase() + B, b];
     return slots.map(s => s && has(s)).find(Boolean) || null;
   }
