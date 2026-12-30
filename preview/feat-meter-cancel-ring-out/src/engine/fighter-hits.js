@@ -17,7 +17,7 @@ class FighterHits {
       // a throw chain - a normal/air throw still needs the usual grounded/airborne + free fighter if that foe isn't one
       if (a.m.throw) {
         const reach = a.m.catchFly && o.kd === 'fly' ? true : (a.m.air ? !o.grounded : o.grounded) && o.free;
-        if (!reach || o.heldBy || o.squatT > 0) continue;
+        if (!reach || o.heldBy || o.squatT > 0 || o.throwInvT > 0) continue;
       }
       const cl = this.clashWith(o, ss);
       if (cl) { this.w.clash(this, o, cl); break; }
@@ -192,6 +192,14 @@ class FighterHits {
       this.say('THROW'); this.w.onHit(t, this, { bone, pt: this.body()[bone.id] }, this.heldM, null);
     }
   }
+  // the attacker's own damage factor for the hit it is landing: its stale moves queue (the move then joins it) and rage
+  dealtK() {
+    const n = this.action?.name, sm = this.c('staleMoves'), hp = this.c('health');
+    let k = sm && n ? Math.max(0.1, 1 - sm * this.stale.filter(x => x === n).length) : 1;
+    if (sm && n) { this.stale.push(n); if (this.stale.length > this.c('staleN')) this.stale.shift(); }
+    if (this.c('rage') && hp > 0 && this.hp <= hp * this.c('rageAt')) k *= 1 + this.c('rage');
+    return k;
+  }
   damageOf(m, combo) { return (m.damage ?? m.power * 8) * this.c('damage') * this.c('comboDamage') ** (combo - 1); }
   say(text) { this.label = text; this.labelT = 0.9; this.w.ev(this, 'say', text); }
   takeHit(att, m, hit) {
@@ -208,7 +216,7 @@ class FighterHits {
     if (this.heldProp && !this.rag && this.w.items && (m.kd || m.power * this.c('powerScale') >= this.c('disarm'))) { this.letGoProp(false); this.say('DISARM'); }
     // counter hit: caught in the startup or active frames of its own attack
     const ck = own && a.m.power && a.i < a.m.cancel ? this.c('counterHit') : 1;
-    const combo = this.combo = (this.free ? 0 : this.combo) + 1, dmg = this.damageOf(m, combo) * ck, wasDizzy = this.dizzyT > 0;
+    const combo = this.combo = (this.free ? 0 : this.combo) + 1, dmg = this.damageOf(m, combo) * ck * att.dealtK(), wasDizzy = this.dizzyT > 0;
     if (ck > 1) this.say('COUNTER');
     if (hurt && (this.hp -= dmg) <= 0) { this.hp = 0; this.ko = true; this.say('K.O.'); }
     if (hurt && !this.ko) this.red = Math.min(this.red + dmg * this.c('redHealth'), this.c('health') - this.hp); // recoverable part of it

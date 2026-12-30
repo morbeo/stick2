@@ -90,6 +90,13 @@ Optional, each off by default.
 
 - **Ring out** (`ringOut`, a speed in px/s): a fighter knocked flying into the arena's edge at that speed or more is out, a K.O. whatever its health (RING OUT).
 - **Meter cancel** (`meterCancel`, `cancelCost`): P+K together during your own move, on hit or whiff, spends super meter to end it at once (CANCEL), free to act. Needs the super meter.
+### Stale moves, rage and wake-up throw protection
+
+Optional, each off by default (Stale moves, rage & wake-up settings).
+
+- **Stale moves** (`staleMoves`, `staleN`): each copy of the same move among the attacker's last `staleN` landed hits takes `staleMoves` off its damage (never below 10%).
+- **Rage** (`rage`, `rageAt`): at or below `rageAt` of its health, a fighter's hits do `rage` more damage.
+- **Wake-up throw protection** (`wakeThrowInv`): for that many seconds after getting up or a tech, a fighter can't be thrown.
 ### Guard meter, burst and recoverable health
 
 Optional, each off by default (Guard meter, burst & recoverable health settings).
