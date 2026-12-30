@@ -53,7 +53,7 @@ class FighterMoves {
     const taunt = guardOn && fresh('special') && inp.up && this.c('taunt');
     const to = guardOn && fresh('special') && !taunt ? this.stanceTo((['', '↓', '↓', '↓', '←', '', '→'][n] || '') + 'S+G') : -1;
     const as = b => !guardOn ? b : b === 'punch' ? 'throw' : b === 'kick' ? 'throw2' : b === 'special' && taunt ? 'taunt' : b === 'special' && to >= 0 ? 'stance' : b;
-    for (const b of ['punch', 'kick', 'special']) if (inp[b]) this.buffer = { b: as(b), t: 0.2, motion: this.motion(), to };
+    for (const b of ['punch', 'kick', 'special']) if (inp[b]) this.buffer = { b: as(b), t: this.c('bufferT'), motion: this.motion(), to };
   }
   // the stance a key switches to: the next one after the current among the stances with that key and main whose requirements
   // allow it (-1: no stance has the key; the current one: none allowed, the press is spent)

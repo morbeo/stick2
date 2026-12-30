@@ -1414,4 +1414,10 @@ test('layered hit sound: a light hit is the slap alone, a heavy one adds a thud 
   assert.ok(heavy.includes('hit:1'), 'kick: the slap ' + heavy);
   const thud = heavy.find(s => s.startsWith('thud')); assert.ok(thud && +thud.split(':')[1] > 0 && +thud.split(':')[1] < 1, 'kick (power 1.3): a partial thud ' + heavy);
   assert.ok(light.includes('whoosh:0.4'), 'a soft whoosh on the swing: ' + light);
+test('bufferT: a button pressed while a move recovers plays once the fighter is free only if pressed within bufferT of it', () => {
+  const moves = (gap, bufferT) => run(`(() => { const w = new World({ a: ['punch', ${gap}, 'punch'], b: 'dummy', ax: 200, bx: 420, cfg: { chains: 'none', bufferT: ${bufferT} } }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    let n = 0, prev = null; for (let i = 0; i < 90; i++) { w.advance(1/60, NOIN); const a = w.a.action; if (a && a !== prev) n++; prev = a; } return n; })()`);
+  assert.equal(moves(0.2, 0.2), 2, 'default 0.2 s: the early press is buffered into a second jab');
+  assert.equal(moves(0.2, 0.05), 1, 'short buffer: the same early press is dropped');
+  assert.equal(moves(0.28, 0.05), 2, 'short buffer: a press close to the end still plays');
 });
