@@ -25,7 +25,7 @@ class Fighter {
       kd: null, downT: 0, wake: null, won: false, wallB: false, bounces: 0, combo: 0, comboShown: 0, comboT: 0, comboPop: 0, lastHurt: null,
       sq: 0, sqv: 0, trail: [], poseHist: [], dirs: [], pressT: { punch: -1e9, kick: -1e9, special: -1e9 }, guardHeld: false, guardPressT: -1e9, used: [], juggles: 0, jugUsed: 0,
       z: 0, vz: 0, lane: 0, dashT: 0, wallJumpT: 0, passT: 0, invT: 0, after: [], afterT: 0, running: false, tap: null, prevIn: NOIN, flip: 0, spin: 0, airT: 0,
-      guarding: false, blockT: 0, parryT: 0, ko: false, label: '', labelT: 0, stunM: 0, gm: 0, red: 0, redT: 0, lastAtt: null, power: 0, dizzyT: 0, reelT: 0, splatT: 0, splat: false, gb: false, heldBy: null, heldM: null, heldT: 0, heldAt: 0, blocked: null, flyT: 0, guardT: -9, stanceI: 0,
+      guarding: false, blockT: 0, parryT: 0, ko: false, label: '', labelT: 0, stunM: 0, stale: [], throwInvT: 0, gm: 0, red: 0, redT: 0, lastAtt: null, power: 0, dizzyT: 0, reelT: 0, splatT: 0, splat: false, gb: false, heldBy: null, heldM: null, heldT: 0, heldAt: 0, blocked: null, flyT: 0, guardT: -9, stanceI: 0,
       airJumps: 0, taking: null, lowAt: -9, superJ: false, airDodged: false, airDashed: false, dodgeT: 0, airDashT: 0, landT: 0, landK: 0, feet: [], planted: null, layerAt: {}, away: false, turnRate: 0, turnMid: null,
       stanceT: 0, stanceCd: {}, stanceUsed: [], morph: null, moveCount: {}, flyHit: [], chainN: 0 }); // time in the stance, when each stance was left, the stances taken (req.once), an auto morph, times each move has started (over.limits); flyHit: ids already clipped this flight (flyHits setting) - a plain array, not a Set, so it survives the replay checkpoint system's JSON state cloning; chainN: how many flyHits dominoes deep this flight is (0 = launched by a real attack)
     this.hp = this.c('health'); this.ch0 = ch.weapon ? armed(ch, '') : ch; // ch0: the character without its weapon
@@ -259,7 +259,7 @@ class Fighter {
     const upTap = inp.up && !this.prevIn.up;
     this.prevIn = inp;
     if (!inp[fwdK] || !this.free || this.action) this.running = false;
-    this.dashT -= dt; this.wallJumpT -= dt; this.passT -= dt; this.invT -= dt; this.blockT -= dt; this.parryT -= dt; this.labelT -= dt; this.dodgeT -= dt; this.airDashT -= dt; this.landT -= dt; this.dizzyT -= dt; this.reelT -= dt; this.splatT -= dt;
+    this.dashT -= dt; this.wallJumpT -= dt; this.passT -= dt; this.invT -= dt; this.blockT -= dt; this.parryT -= dt; this.labelT -= dt; this.dodgeT -= dt; this.airDashT -= dt; this.landT -= dt; this.dizzyT -= dt; this.throwInvT -= dt; this.reelT -= dt; this.splatT -= dt;
     if (this.free) this.stunM = Math.max(0, this.stunM - c('dizzyDrain') * dt);
     if (this.blockT <= 0) this.gm = Math.max(0, this.gm - c('guardDrain') * dt);
     // recoverable health: back at redRate once free and untouched for redDelay
@@ -381,7 +381,7 @@ class Fighter {
         this.w.dust(this.x, this.groundY, imp, this.z);
         if (this.action?.m.air && !this.action.m.otg) this.action = null; // an air move ends on landing, but an off-the-ground one (pounce) lands into its strike
         if (this.kd === 'fly' && !this.gb && !this.ko && c('techWindow') && within(this.w.simT - this.guardT, c('techWindow'), c('lastFrame'))) {
-          this.kd = null; this.start('getup'); this.hurtT = 0.3; this.vx = -this.dir * 150; this.say('TECH'); // G just before landing: a quick get-up
+          this.kd = null; this.start('getup'); this.throwInvT = c('wakeThrowInv'); this.hurtT = 0.3; this.vx = -this.dir * 150; this.say('TECH'); // G just before landing: a quick get-up
         } else if (this.kd === 'fly') {
           const up = -imp * 800 * c('floorBounce');
           this.flailJolt(imp);
@@ -406,7 +406,7 @@ class Fighter {
       if (wk) this.buffer = null; // the press was the wake-up's
       if ((this.downT -= dt) <= 0 && !stay) {
         const m = this.ch.moves[this.wake] ? this.wake : 'getup';
-        this.endRag(); this.kd = null; this.wake = null; this.start(m); this.hurtT = m === 'getup' ? 0.5 : 0;
+        this.endRag(); this.kd = null; this.wake = null; this.start(m); this.throwInvT = c('wakeThrowInv'); this.hurtT = m === 'getup' ? 0.5 : 0;
       }
     }
 
