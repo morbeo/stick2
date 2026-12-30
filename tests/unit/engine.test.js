@@ -1433,6 +1433,21 @@ test('bufferT: a button pressed while a move recovers plays once the fighter is 
   assert.equal(moves(0.28, 0.05), 2, 'short buffer: a press close to the end still plays');
 });
 
+test('ring out and meter cancel: off by default; a knockdown into the edge is a K.O., P+K ends an own move for meter', () => {
+  const go = (a, cfg, ax, bx) => run(`(() => { const w = new World({ a: ${a}, b: 'dummy', ax: ${ax}, bx: ${bx}, cfg: ${JSON.stringify(cfg)} }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    const said = new Set(); let len = 0; for (let i = 0; i < 150; i++) { w.advance(1/60, NOIN); for (const f of [w.a, w.b]) if (f.label) said.add(f.label); if (w.a.action) len++; }
+    return { said: [...said].join(','), ko: w.b.ko, len }; })()`);
+  const chain = "[0.05, 'kick', 0.15, 'kick']";
+  for (const falls of ['tween', 'ragdoll']) {
+    const r = go(chain, { ringOut: 200, falls }, 'W - 140', 'W - 100');
+    assert.ok(r.ko && /RING OUT/.test(r.said), falls + ': knocked into the edge, out');
+    assert.ok(!go(chain, { falls }, 'W - 140', 'W - 100').ko, falls + ': off by default');
+  }
+  const cancel = go("['kick', 0.05, 'punch+kick']", { meterCancel: true, cancelCost: 0 }, 330, 500), plain = go("['kick', 0.05, 'punch+kick']", {}, 330, 500);
+  assert.match(cancel.said, /CANCEL/); assert.ok(cancel.len < plain.len / 3, `the kick ends early: ${cancel.len} vs ${plain.len} frames`);
+  assert.doesNotMatch(go("['kick', 0.05, 'punch+kick']", { meterCancel: true, cancelCost: 50 }, 330, 500).said, /CANCEL/, 'not enough meter');
+});
+
 test('stale moves, rage and wake-up throw protection: off by default, each changes the fight when on', () => {
   const dmg = (cfg, low) => run(`(() => { const w = new World({ a: ['punch', 0.8, 'punch', 0.8, 'punch', 0.8, 'punch'], b: 'dummy', ax: 330, bx: 372, cfg: ${JSON.stringify(cfg)} }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
     ${low ? 'w.a.hp = 10;' : ''} for (let i = 0; i < 260; i++) { w.advance(1/60, NOIN); w.b.x = 372; } return 100 - w.b.hp; })()`);

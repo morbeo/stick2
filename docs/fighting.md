@@ -84,6 +84,12 @@ The move table shows hits, juggle and the flags.
 
 **Scenarios:** vs guard, vs low guard, parry, specials (S).
 
+### Ring out and meter cancel
+
+Optional, each off by default.
+
+- **Ring out** (`ringOut`, a speed in px/s): a fighter knocked flying into the arena's edge at that speed or more is out, a K.O. whatever its health (RING OUT).
+- **Meter cancel** (`meterCancel`, `cancelCost`): P+K together during your own move, on hit or whiff, spends super meter to end it at once (CANCEL), free to act. Needs the super meter.
 ### Stale moves, rage and wake-up throw protection
 
 Optional, each off by default (Stale moves, rage & wake-up settings).
