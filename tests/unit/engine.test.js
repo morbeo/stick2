@@ -1432,3 +1432,21 @@ test('bufferT: a button pressed while a move recovers plays once the fighter is 
   assert.equal(moves(0.2, 0.05), 1, 'short buffer: the same early press is dropped');
   assert.equal(moves(0.28, 0.05), 2, 'short buffer: a press close to the end still plays');
 });
+
+test('guard meter, burst and recoverable health: each off by default, each does its job when on', () => {
+  const go = (a, b, cfg) => run(`(() => { const w = new World({ a: ${a}, b: ${b}, ax: 330, bx: 372, cfg: ${JSON.stringify(cfg)} }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    const said = new Set(); let red = 0;
+    for (let i = 0; i < 400; i++) { w.advance(1/60, NOIN); if (w.b.label) said.add(w.b.label); red = Math.max(red, w.b.red); }
+    return { said: [...said].join(','), red, hp: w.b.hp, ax: w.a.x }; })()`);
+  const kicks = "['kick', 0.5, 'kick', 0.5, 'kick', 0.5, 'kick']", guard = "[{ hold: 'guard', t: 6 }]";
+  assert.match(go(kicks, guard, { guardAt: 15 }).said, /GUARD CRUSH/, 'a full guard meter crushes the guard');
+  assert.doesNotMatch(go(kicks, guard, {}).said, /GUARD CRUSH/, 'off by default');
+  const red = go("['punch']", "'dummy'", { redHealth: 0.5 }), plain = go("['punch']", "'dummy'", {});
+  assert.ok(red.red > 0 && red.hp > plain.hp, `half the jab's damage comes back: ${red.hp} vs ${plain.hp}`);
+  assert.equal(plain.red, 0);
+  const combo = "['punch', 0.1, 'punch']", breaker = "[0.15, 'guard+special']";
+  const b = go(combo, breaker, { burst: true, burstCost: 0 }), nb = go(combo, breaker, {});
+  assert.match(b.said, /BURST/); assert.ok(b.hp > nb.hp, `the burst cuts the combo short: ${b.hp} vs ${nb.hp}`);
+  assert.ok(b.ax < 300, 'the attacker is blown away: ' + b.ax);
+  assert.doesNotMatch(go(combo, breaker, { burst: true, burstCost: 50 }).said, /BURST/, 'not enough super meter: no burst');
+});
