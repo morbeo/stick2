@@ -1411,7 +1411,8 @@ test('combo feedback by default: shake and zoom grow along a combo, the fight it
   const on = go({}), off = go({ comboShake: 0, comboZoom: 0 });
   assert.ok(on.k > 1, 'shake grows along the combo: ' + on.k); assert.equal(off.k, 1);
   assert.equal(on.hash, off.hash, 'drawing only');
-  assert.equal(run('PRESETS.spring.comboShake + PRESETS.spring.comboZoom'), 0, 'the no-juice presets turn it off');
+  assert.equal(run('PRESETS.spring.comboShake + PRESETS.spring.comboZoom'), 0, 'the no-juice presets turn it off');});
+
 test('bufferT: a button pressed while a move recovers plays once the fighter is free only if pressed within bufferT of it', () => {
   const moves = (gap, bufferT) => run(`(() => { const w = new World({ a: ['punch', ${gap}, 'punch'], b: 'dummy', ax: 200, bx: 420, cfg: { chains: 'none', bufferT: ${bufferT} } }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
     let n = 0, prev = null; for (let i = 0; i < 90; i++) { w.advance(1/60, NOIN); const a = w.a.action; if (a && a !== prev) n++; prev = a; } return n; })()`);
