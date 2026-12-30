@@ -105,9 +105,26 @@ class FighterHits {
     this.hurtT = this.blockT = bs; this.guarding = true; this.combo = 0; this.buffer = null; this.parryT = 0; this.blocked = att;
     this.vx = just ? 0 : att.dir * (m.bpush || m.knock * this.c('blockPush')) * this.c('powerScale') / this.ch.stats.weight;
     if (this.c('health') > 0 && !just && !this.c('inv')) this.hp = Math.max(1, this.hp - this.damageOf(m, 1) * (m.chip || this.c('chip'))); // chip never knocks out
+    this.redT = this.c('redDelay'); this.lastAtt = att;
+    // guard meter: blocked damage fills it; full, the guard is crushed (no guard, helpless for guardCrushStun)
+    const ga = this.c('guardAt');
+    if (ga && !just && (this.gm += this.damageOf(m, 1)) >= ga) {
+      this.gm = 0; this.guarding = false; this.blockT = 0; this.blocked = null; const stun = this.c('guardCrushStun');
+      this.start(makeHurt(this.ch.hurt.high[0], stun, this.w.rand, this.st.pose)); this.hurtT = stun; this.reelT = stun; this.say('GUARD CRUSH');
+      return;
+    }
     if (just) { this.say('JUST'); this.flashT = 0.08; att.vx = -att.dir * this.c('justGuardKnock') * this.c('powerScale') / att.ch.stats.weight; }
     for (const c of this.ch.chains.arm) this.jolt(c[0], -300 * m.power); // the guard gives
     this.sqv -= this.c('squash') * 8 * m.power;
+  }
+  // a burst: the stun ends, the fighter is briefly invincible, the last attacker staggers and is blown away
+  burstOut() {
+    const att = this.lastAtt;
+    this.power -= this.c('burstCost'); this.hurtT = this.blockT = this.reelT = this.dizzyT = 0; this.guarding = false; this.action = null; this.buffer = null; this.combo = 0;
+    this.invT = 0.25; this.say('BURST'); this.flashT = 0.1; this.w.trauma = Math.min(1, this.w.trauma + 0.3);
+    if (att && !att.ko) { this.parryT = 0; const set = att.ch.hurt.high, stun = this.c('parryStun');
+      att.buffer = null; att.start(makeHurt(set[Math.floor(this.w.rand() * set.length)], stun, this.w.rand, att.st.pose)); att.hurtT = stun;
+      att.vx = -att.dir * this.c('burstPush') * this.c('powerScale') / att.ch.stats.weight; }
   }
   // out of blockstun into a guard cancel (paid in health) or a push block (the last attacker blocked slides away)
   guardOut(n) {
@@ -189,6 +206,8 @@ class FighterHits {
     const combo = this.combo = (this.free ? 0 : this.combo) + 1, dmg = this.damageOf(m, combo) * ck, wasDizzy = this.dizzyT > 0;
     if (ck > 1) this.say('COUNTER');
     if (hurt && (this.hp -= dmg) <= 0) { this.hp = 0; this.ko = true; this.say('K.O.'); }
+    if (hurt && !this.ko) this.red = Math.min(this.red + dmg * this.c('redHealth'), this.c('health') - this.hp); // recoverable part of it
+    this.redT = this.c('redDelay'); this.lastAtt = att;
     // super meter: both fighters gain it on a landed hit, the attacker from dealing it, the defender from taking it
     if (this.c('superMeter')) { this.power = Math.min(this.c('superAt'), this.power + dmg * this.c('superGain')); att.power = Math.min(att.c('superAt'), att.power + dmg * att.c('superGain')); }
     // dismemberment: a lethal slash severs the struck limb — or, on the spine, a full cleave: everything above the
