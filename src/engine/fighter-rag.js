@@ -118,7 +118,7 @@ class FighterRag {
       // a tech (G just before landing): ← / → held aims it that way, otherwise it recovers back and away as before
       else if (!this.ko && c('techWindow') && within(this.w.simT - this.guardT, c('techWindow'), c('lastFrame'))) {
         const x = this.inp.right - this.inp.left;
-        this.endRag(); this.kd = null; this.grounded = true; this.y = 0; this.start('getup'); this.hurtT = 0.3; this.vx = x ? x * 150 : -this.dir * 150; this.say('TECH');
+        this.endRag(); this.kd = null; this.grounded = true; this.y = 0; this.start('getup'); this.throwInvT = this.c('wakeThrowInv'); this.hurtT = 0.3; this.vx = x ? x * 150 : -this.dir * 150; this.say('TECH');
         return;
       } else if (this.bounces < c('bounces') && land * c('floorBounce') > 150) { // a floor bounce (bounces setting): the whole body pops up
         this.bounces++; r.landed = false; for (const q of ps) q.vy = Math.min(q.vy, -land * c('floorBounce'));
