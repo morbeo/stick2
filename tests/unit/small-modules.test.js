@@ -115,3 +115,16 @@ test('tracker: tracks saved, renamed, copied and deleted; playback schedules pit
   assert.ok(r.stopped);
   assert.equal(r.playing, false);
 });
+
+test('effects level: reduced motion picks reduced until one is chosen; the choice is saved, cycles full → reduced → off and sets VIEW_FX', () => {
+  const r = JSON.parse(run(`JSON.stringify((() => {
+    var ui0 = ui.effects; delete ui.effects; globalThis.syncAll = () => {};
+    globalThis.matchMedia = () => ({ matches: true }); const sys = effectsLevel();
+    globalThis.matchMedia = () => ({ matches: false }); const plain = effectsLevel();
+    setEffects('full'); const seen = [];
+    for (let i = 0; i < 3; i++) { cycleEffects(); seen.push(effectsLevel() + ' ' + VIEW_FX.scale); }
+    ui.effects = ui0; VIEW_FX.scale = 1; return { sys, plain, seen };
+  })())`));
+  assert.equal(r.sys, 'reduced'); assert.equal(r.plain, 'full');
+  assert.deepEqual(r.seen, ['reduced 0.3', 'off 0', 'full 1']);
+});
