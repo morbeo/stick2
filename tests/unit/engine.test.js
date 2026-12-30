@@ -662,7 +662,8 @@ test('key events: sound, shake, after-images and the hit spark style play as key
       for (let i = 0; i < 40; i++) { w.advance(1/60, NOIN); tr = Math.max(tr, w.trauma); after = Math.max(after, w.a.after.length); slash += w.parts.filter(p => p.t === 'slash').length; }
       return { snd: snd.join(' '), tr, after, slash, hash: w.stateHash(), hp: w.b.hp }; };
     const a = go(makeCharacter(d)), b = go(CHARS.stick); return { a, b }; })()`);
-  assert.match(r.a.snd, /whoosh/); assert.doesNotMatch(r.b.snd, /whoosh/); assert.match(r.b.snd, /hit|thud/, 'a hit sounds by default');
+  const whooshes = t => t.split(' ').filter(n => n === 'whoosh').length;
+  assert.ok(whooshes(r.a.snd) > 1, 'every key whooshes: ' + r.a.snd); assert.equal(whooshes(r.b.snd), 1, 'unauthored: one soft whoosh on the swing'); assert.match(r.b.snd, /hit/, 'a hit sounds by default');
   assert.ok(r.a.tr > r.b.tr, `shake ${r.a.tr} vs ${r.b.tr}`); assert.ok(r.a.after > 0 && r.b.after === 0); assert.ok(r.a.slash > 0 && r.b.slash === 0);
   assert.equal(r.a.hash, r.b.hash); assert.ok(r.a.hp < 100);
 });
@@ -1411,7 +1412,18 @@ test('combo feedback by default: shake and zoom grow along a combo, the fight it
   const on = go({}), off = go({ comboShake: 0, comboZoom: 0 });
   assert.ok(on.k > 1, 'shake grows along the combo: ' + on.k); assert.equal(off.k, 1);
   assert.equal(on.hash, off.hash, 'drawing only');
-  assert.equal(run('PRESETS.spring.comboShake + PRESETS.spring.comboZoom'), 0, 'the no-juice presets turn it off');});
+  assert.equal(run('PRESETS.spring.comboShake + PRESETS.spring.comboZoom'), 0, 'the no-juice presets turn it off');
+});
+
+test('layered hit sound: a light hit is the slap alone, a heavy one adds a thud under it, louder with power; a swing whooshes softly', () => {
+  const play = move => run(`(() => { const w = new World({ a: [0.1, '${move}'], b: 'dummy', ax: 330, bx: 372 }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false; const snd = [];
+    w.sfx = (n, pan, g) => snd.push(n + ':' + g); for (let i = 0; i < 50; i++) w.advance(1/60, NOIN); return snd; })()`);
+  const light = play('punch'), heavy = play('kick');
+  assert.ok(light.includes('hit:1') && !light.some(s => s.startsWith('thud')), 'jab (power 1): ' + light);
+  assert.ok(heavy.includes('hit:1'), 'kick: the slap ' + heavy);
+  const thud = heavy.find(s => s.startsWith('thud')); assert.ok(thud && +thud.split(':')[1] > 0 && +thud.split(':')[1] < 1, 'kick (power 1.3): a partial thud ' + heavy);
+  assert.ok(light.includes('whoosh:0.4'), 'a soft whoosh on the swing: ' + light);
+});
 
 test('bufferT: a button pressed while a move recovers plays once the fighter is free only if pressed within bufferT of it', () => {
   const moves = (gap, bufferT) => run(`(() => { const w = new World({ a: ['punch', ${gap}, 'punch'], b: 'dummy', ax: 200, bx: 420, cfg: { chains: 'none', bufferT: ${bufferT} } }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;

@@ -4,6 +4,10 @@
 const snd = { ctx: null, noise: null };
 const muted = () => ui.mute ?? !!navigator.webdriver;
 function toggleMute() { ui.mute = !muted(); saveUi(); }
+// view effects (VIEW_FX, world-draw.js): the saved level, else reduced when the system asks for reduced motion
+const effectsLevel = () => ui.effects || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full');
+function setEffects(v) { ui.effects = v; saveUi(); VIEW_FX.scale = EFFECT_LEVELS[v]; }
+const cycleEffects = () => { setEffects({ full: 'reduced', reduced: 'off', off: 'full' }[effectsLevel()]); syncAll(); };
 // a sound: a noise layer (filtered white noise, swept, with a q resonance) and/or a tone layer (an oscillator, swept,
 // with a detune), both with their own gain and an exponential decay over dur (plus an optional ramp-up, attack, before
 // the decay starts); q and detune default to 1 and 0 when absent, so every pre-existing preset still sounds the same
@@ -60,16 +64,21 @@ function synthSound(c, now, s, dest) {
     o.connect(og).connect(dest); o.start(now); o.stop(now + dur);
   }
 }
-// pan: 0 left … 1 right (x / W from the world)
-function playSound(name, pan = 0.5) {
+// pan: 0 left … 1 right (x / W from the world); gain scales a layer (a soft whoosh, a thud under a hit). At most
+// VOICES sounds at once: a long combo's layers would otherwise pile up and clip
+const VOICES = 8;
+function playSound(name, pan = 0.5, gain = 1) {
   const s = SOUNDS[name];
   if (!s || muted()) return;
   try {
     const c = snd.ctx ??= new AudioContext();
     if (c.state === 'suspended') c.resume();
-    const out = c.createStereoPanner();
-    out.pan.value = clamp(pan * 2 - 1, -1, 1) * 0.6; out.connect(c.destination);
-    synthSound(c, c.currentTime, s, out);
+    const now = c.currentTime; snd.live = (snd.live || []).filter(t => t > now);
+    if (snd.live.length >= VOICES) return;
+    snd.live.push(now + s.dur);
+    const out = c.createStereoPanner(), g = c.createGain();
+    out.pan.value = clamp(pan * 2 - 1, -1, 1) * 0.6; g.gain.value = clamp(gain, 0, 1); out.connect(g).connect(c.destination);
+    synthSound(c, now, s, out);
   } catch { /* no audio: stay silent */ }
 }
 // the same sound rendered silently offline, for the sound editor's waveform preview (never played, never muted)

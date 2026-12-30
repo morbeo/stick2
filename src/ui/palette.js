@@ -99,6 +99,7 @@ function paletteEntries() {
     ...['off', 'editors', 'all'].map(v => ({ kind: 'layout', name: `side panel: one open section ${v}`, tip: 'One side section open at a time: off, in character and animate, or in every tab', run: () => setSide('accordion', v) })),
     { kind: 'layout', name: 'reset layout', tip: 'This tab back to how it starts, in the layout in use', run: () => layReset(tabOf(app.mode)) },
     { kind: 'table', name: 'compare settings', tip: CMP_PANEL_TIP, run: openCompare },
+    ...Object.keys(EFFECT_LEVELS).map(v => ({ kind: 'action', name: 'effects: ' + v, tip: 'Screen effects (shake, zoom punch, flash, impact frames): ' + v + '. Only what you see, never the fight (top bar button)', run: () => { setEffects(v); syncAll(); } })),
     { kind: 'action', name: 'reset settings', tip: 'Every setting back to its default; the display aids (ghost, boxes, scope, hud, labels, timer) stay (⌘Z undoes)', run: () => { applyPreset('juicy'); mode().restart(); } },
     { kind: 'action', name: 'check for update', tip: 'Ask the server for the newest version now; reloads to it when there is one (the build running is in the debug popup)', run: async () => { await checkStale(); if (appStale) reloadLatest(); } },
     { kind: 'action', name: 'load build', tip: 'Play stick2 as it was at any commit, branch or tag (build.html?sha=…); your saves are copied in read-only', run: () => { const r = prompt('Commit id, branch or tag', typeof BUILD === "object" ? BUILD.commit : ''); if (r) open('build.html?sha=' + encodeURIComponent(r.trim()), '_blank'); } },

@@ -297,3 +297,16 @@ test('flying limbs draw at their anchor, and the top hud shows fighter names wit
   assert.deepEqual(r.bad, []);
   assert.ok(r.names.includes(r.a) && r.names.includes(r.b), `hud names drawn: ${r.names.join(', ')}`);
 });
+
+test('effects level (VIEW_FX): off removes the shake and zoom punch from the view, reduced scales them, the fight is never touched', () => {
+  const r = JSON.parse(run(`(() => { const w = new World(SCENARIOS['you vs ai'], { impactFrames: true, speedLines: true }, 7), { ctx } = stubCtx(), R = { x: 0, y: 0, w: 800, h: 450 };
+    w.loop = false; for (let i = 0; i < 30; i++) w.advance(1/60, NOIN);
+    const view = (scale, trauma, zoom) => { VIEW_FX.scale = scale; w.trauma = trauma; w.zoom = zoom; w.render(ctx, R, true); return { ...w.view }; }; // full view: the camera follow does not move between renders
+    const h0 = w.stateHash(), calm = view(1, 0, 0), full = view(1, 1, 0.1), red = view(EFFECT_LEVELS.reduced, 1, 0.1), off = view(EFFECT_LEVELS.off, 1, 0.1);
+    VIEW_FX.scale = 1;
+    return JSON.stringify({ calm, full, red, off, same: h0 === w.stateHash() }); })()`));
+  assert.deepEqual(r.off, r.calm, 'off: the view as if nothing shook or zoomed');
+  const d = v => Math.abs(v.ox - r.calm.ox) + Math.abs(v.oy - r.calm.oy) + Math.abs(v.s - r.calm.s) * 100;
+  assert.ok(d(r.full) > d(r.red) && d(r.red) > 0, `full ${d(r.full)} > reduced ${d(r.red)} > 0`);
+  assert.ok(r.same, 'drawing at any level leaves the fight as it was');
+});

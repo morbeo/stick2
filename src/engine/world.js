@@ -372,7 +372,9 @@ class World {
     // the striking key's spark style (key event spark); the plain sparks still draw their random numbers so a style changes no fight.
     // unset, while the attacker holds a weapon, falls back to a per-class default instead of the plain unarmed look
     const st = att.action?.m.keys?.[att.action.i]?.spark ?? WEAPON_SPARK[att.weapon?.cls];
-    this.sound(power > 1.5 ? 'thud' : 'hit', pt[0]);
+    // layered: the contact slap always, a low thud under it growing with the hit's power (from 1 up, full at 2)
+    this.sound('hit', pt[0]);
+    if (power > 1) this.sound('thud', pt[0], Math.min(1, power - 1));
     if (cfg.sparks > 0) {
       const col = att.col[0]; // tints the hit's sparks/flash/ring to the attacker's own colour
       if (st !== 'none') this.parts.push({ t: 'ring', x: pt[0], y: pt[1], z: vic.z, life: 0.16, max: 0.16, col });
@@ -427,7 +429,7 @@ class World {
   // an event for the replay editor (rec is set by it, outside the fight): never read back, so the fight plays the same with or without it
   ev(f, type, name, data) { if (this.rec && !this.replaying) this.rec({ f: this.log.length - 1, type, who: f.id, name, data }); }
   // a sound (sound.js) for the live fight only: rewinds, replays and the other cells stay silent
-  sound(n, x) { if (this.sfx && !this.replaying) this.sfx(n, x / W); }
+  sound(n, x, gain = 1) { if (this.sfx && !this.replaying) this.sfx(n, x / W, gain); }
   // two active strikes met (see Fighter.clashWith): both moves stop, both recoil apart in a short stun, sparks,
   // and a breakable weapon on either side wears down (cl.aWeapon / cl.bWeapon: which side met it with one)
   clash(a, b, cl) {
