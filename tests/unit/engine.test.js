@@ -1404,3 +1404,11 @@ test('dismemberment, a spine hit: full cleave — everything above comes off as 
   assert.ok(!r.hipHidden && !r.legHidden, 'the hip and legs stay, carrying on into the normal fall');
   assert.equal(r.bad, null, 'no NaN while it falls: ' + r.bad);
 });
+
+test('bufferT: a button pressed while a move recovers plays once the fighter is free only if pressed within bufferT of it', () => {
+  const moves = (gap, bufferT) => run(`(() => { const w = new World({ a: ['punch', ${gap}, 'punch'], b: 'dummy', ax: 200, bx: 420, cfg: { chains: 'none', bufferT: ${bufferT} } }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    let n = 0, prev = null; for (let i = 0; i < 90; i++) { w.advance(1/60, NOIN); const a = w.a.action; if (a && a !== prev) n++; prev = a; } return n; })()`);
+  assert.equal(moves(0.2, 0.2), 2, 'default 0.2 s: the early press is buffered into a second jab');
+  assert.equal(moves(0.2, 0.05), 1, 'short buffer: the same early press is dropped');
+  assert.equal(moves(0.28, 0.05), 2, 'short buffer: a press close to the end still plays');
+});
