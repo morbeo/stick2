@@ -109,6 +109,11 @@ class FighterHits {
     for (const c of this.ch.chains.arm) this.jolt(c[0], -300 * m.power); // the guard gives
     this.sqv -= this.c('squash') * 8 * m.power;
   }
+  // ring out: knocked into the arena's edge hard enough, the fighter is out (a K.O. whatever its health)
+  ringOut() {
+    if (this.ko || this.c('health') <= 0) return;
+    this.hp = 0; this.ko = true; this.say('RING OUT'); this.w.trauma = Math.min(1, this.w.trauma + 0.4);
+  }
   // out of blockstun into a guard cancel (paid in health) or a push block (the last attacker blocked slides away)
   guardOut(n) {
     const att = this.blocked;

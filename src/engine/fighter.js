@@ -248,6 +248,11 @@ class Fighter {
     }
     if (this.kd === 'fly') this.flyT += dt;
     // in blockstun (guard scheme: P / K, motion: → S / ← S): a guard cancel strikes back, a push block shoves the attacker off
+    // meter cancel: P+K together during an own move spends cancelCost super meter: the move ends at once, free to act
+    const pk = inp.punch && inp.kick, wasPk = this.prevIn.punch && this.prevIn.kick;
+    if (c('meterCancel') && c('superMeter') && pk && !wasPk && this.action && !this.action.m.hurt && !this.heldBy && this.power >= c('cancelCost')) {
+      this.power -= c('cancelCost'); this.action = null; this.buffer = null; this.say('CANCEL'); this.flashT = 0.06;
+    }
     if (this.blockT > 0 && !this.heldBy) {
       const p = this.prevIn, x = (inp.right - inp.left) * this.dir;
       const t = inp.punch && !p.punch ? 'bP' : inp.kick && !p.kick ? 'bK' : inp.special && !p.special && x ? (x > 0 ? 'b6S' : 'b4S') : '';
@@ -282,7 +287,8 @@ class Fighter {
     if (!this.rag && (this.x < 40 || this.x > W - 40)) {
       this.x = clamp(this.x, 40, W - 40);
       const wb = this.kd === 'fly' ? c('wallBounce') : 0, imp = Math.min(1, Math.abs(this.vx) / 600);
-      if (this.splat && imp > 0.15) { // a wall splat (move flag wall): stuck flat on the wall a moment, then it slides off
+      if (this.kd === 'fly' && c('ringOut') && Math.abs(this.vx) >= c('ringOut')) this.ringOut();
+      else if (this.splat && imp > 0.15) { // a wall splat (move flag wall): stuck flat on the wall a moment, then it slides off
         this.splat = false; this.vx = 0; this.vy = 0; this.splatT = 0.35; this.flailJolt(imp); this.say('WALL');
         this.w.trauma = Math.min(1, this.w.trauma + 0.3 * imp);
       } else if (this.wallB && imp > 0.15) { // a wall bounce (move flag wallbounce): back out at wallBounceSpeed, a fresh juggle

@@ -105,7 +105,8 @@ class FighterRag {
       // the hips hit a wall: splat (move flag wall) or bounce back
       else if ((hip.x <= 40 || hip.x >= W - 40) && Math.sign(hip.pvx) === Math.sign(hip.x - W / 2)) {
         const imp = Math.min(1, Math.abs(hip.pvx) / 600), wb = c('wallBounce');
-        if (this.splat && imp > 0.15) { this.splat = false; this.splatT = 0.35; this.say('WALL'); this.w.trauma = Math.min(1, this.w.trauma + 0.3 * imp); }
+        if (c('ringOut') && Math.abs(hip.pvx) >= c('ringOut')) this.ringOut();
+        else if (this.splat && imp > 0.15) { this.splat = false; this.splatT = 0.35; this.say('WALL'); this.w.trauma = Math.min(1, this.w.trauma + 0.3 * imp); }
         else if (wb && imp > 0.15) { for (const q of ps) q.vx = -q.pvx * wb; this.w.trauma = Math.min(1, this.w.trauma + 0.2 * imp); }
       }
     }
