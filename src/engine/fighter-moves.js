@@ -213,6 +213,8 @@ class FighterMoves {
     if (k.beam) this.fireBeam(a);
     if (k.shake) this.w.trauma = Math.min(1, this.w.trauma + k.shake); // key events: screen shake, a sound
     if (k.sound) this.w.sound(k.sound, this.x);
+    // a strike with no sound of its own whooshes softly as its first active key lands (a layer under the hit's own sound)
+    else if (k.active && a.m.power && !a.m.keys.some(x => x.sound) && k === a.m.keys.find(x => x.active)) this.w.sound('whoosh', this.x, 0.4);
     if (this.ch.weapon && a.toss && (k.release || first && !a.m.keys.some(x => x.release))) { this.letGo(true, a.charge); this.action = a; }
     if (this.heldProp && a.toss && (k.release || first && !a.m.keys.some(x => x.release))) { this.letGoProp(true, a.charge); this.action = a; }
   }

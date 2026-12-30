@@ -267,6 +267,9 @@ A standard-mapping gamepad (Xbox, PlayStation, most USB and Bluetooth pads) play
 
 Whooshes, hits, thuds and blocks, synthesized live with WebAudio (no sound files) and panned by where they happen.
 
+- Hits are layered: the contact slap always, with a low thud under it that grows with the hit's power (from power 1, full at 2).
+- A strike whose keys have no sound of their own whooshes softly as its first active key lands.
+- At most 8 sounds play at once, so long combos don't clip.
 - Only in the live fight and the animate preview; rewinds and replays stay silent.
 - The sound toggle in the top bar mutes them.
 
