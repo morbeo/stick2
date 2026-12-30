@@ -215,8 +215,8 @@ const SCHEMA = [
   { k: 'runSpeed', v: 1.6, min: 1, max: 3, step: 0.1, tip: 'Running speed × maxSpeed.' },
   ['Combo escalation', 'Effects that grow with every hit of a combo, to find how a long combo should feel. 0 = off. The grid\'s combo fx test compares them side by side.', ''],
   { k: 'comboStop', v: 0, min: -0.2, max: 0.4, step: 0.01, tip: 'Hit stop grows by this fraction per combo hit (negative: shrinks), on top of hitstopDecay.' },
-  { k: 'comboShake', v: 0, min: 0, max: 0.6, step: 0.02, tip: 'Camera shake grows by this fraction per combo hit.' },
-  { k: 'comboZoom', v: 0, min: 0, max: 0.6, step: 0.02, tip: 'Zoom kick grows by this fraction per combo hit.' },
+  { k: 'comboShake', v: 0.08, min: 0, max: 0.6, step: 0.02, tip: 'Camera shake grows by this fraction per combo hit, so finishers land bigger. Drawing only.' },
+  { k: 'comboZoom', v: 0.04, min: 0, max: 0.6, step: 0.02, tip: 'Zoom kick grows by this fraction per combo hit. Drawing only.' },
   { k: 'comboSpeed', v: 0, min: 0, max: 0.3, step: 0.01, tip: 'Attacks play faster by this fraction per combo hit while the combo lasts.' },
   { k: 'comboTime', v: 0, min: -0.15, max: 0.3, step: 0.01, tip: 'The whole game runs faster (negative: slower) by this fraction per combo hit while the combo lasts.' },
   ['Juice', 'Screen and body feedback that sells impacts.', ''],
@@ -257,7 +257,7 @@ const CFG = {}, DEFAULTS = {}, SPEC = {};
 for (const s of SCHEMA) if (!Array.isArray(s)) { DEFAULTS[s.k] = CFG[s.k] = s.v; SPEC[s.k] = s; }
 const DISPLAY = ['ghost', 'boxes', 'scope', 'scopeKind', 'hud', 'hudPos', 'hudNames', 'labels', 'timer']; // how fights are drawn, not how they play: kept out of presets, settings files and the undo stack
 
-const NOJUICE = { hitstop: 0, hitShake: 0, shake: 0, zoomPunch: 0, squash: 0, sparks: 0, trail: 0, flash: false, slowmo: false, jumpSquat: 0 };
+const NOJUICE = { hitstop: 0, hitShake: 0, shake: 0, zoomPunch: 0, comboShake: 0, comboZoom: 0, squash: 0, sparks: 0, trail: 0, flash: false, slowmo: false, jumpSquat: 0 };
 const PRESETS = {
   raw: { ...NOJUICE, easing: 'step', filter: 'none', accel: 20000, decel: 20000 },
   tweened: { ...NOJUICE, filter: 'none' },
