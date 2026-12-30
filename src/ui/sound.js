@@ -64,16 +64,21 @@ function synthSound(c, now, s, dest) {
     o.connect(og).connect(dest); o.start(now); o.stop(now + dur);
   }
 }
-// pan: 0 left … 1 right (x / W from the world)
-function playSound(name, pan = 0.5) {
+// pan: 0 left … 1 right (x / W from the world); gain scales a layer (a soft whoosh, a thud under a hit). At most
+// VOICES sounds at once: a long combo's layers would otherwise pile up and clip
+const VOICES = 8;
+function playSound(name, pan = 0.5, gain = 1) {
   const s = SOUNDS[name];
   if (!s || muted()) return;
   try {
     const c = snd.ctx ??= new AudioContext();
     if (c.state === 'suspended') c.resume();
-    const out = c.createStereoPanner();
-    out.pan.value = clamp(pan * 2 - 1, -1, 1) * 0.6; out.connect(c.destination);
-    synthSound(c, c.currentTime, s, out);
+    const now = c.currentTime; snd.live = (snd.live || []).filter(t => t > now);
+    if (snd.live.length >= VOICES) return;
+    snd.live.push(now + s.dur);
+    const out = c.createStereoPanner(), g = c.createGain();
+    out.pan.value = clamp(pan * 2 - 1, -1, 1) * 0.6; g.gain.value = clamp(gain, 0, 1); out.connect(g).connect(c.destination);
+    synthSound(c, now, s, out);
   } catch { /* no audio: stay silent */ }
 }
 // the same sound rendered silently offline, for the sound editor's waveform preview (never played, never muted)
