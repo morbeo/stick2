@@ -4,6 +4,10 @@
 const snd = { ctx: null, noise: null };
 const muted = () => ui.mute ?? !!navigator.webdriver;
 function toggleMute() { ui.mute = !muted(); saveUi(); }
+// view effects (VIEW_FX, world-draw.js): the saved level, else reduced when the system asks for reduced motion
+const effectsLevel = () => ui.effects || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches ? 'reduced' : 'full');
+function setEffects(v) { ui.effects = v; saveUi(); VIEW_FX.scale = EFFECT_LEVELS[v]; }
+const cycleEffects = () => { setEffects({ full: 'reduced', reduced: 'off', off: 'full' }[effectsLevel()]); syncAll(); };
 // a sound: a noise layer (filtered white noise, swept, with a q resonance) and/or a tone layer (an oscillator, swept,
 // with a detune), both with their own gain and an exponential decay over dur (plus an optional ramp-up, attack, before
 // the decay starts); q and detune default to 1 and 0 when absent, so every pre-existing preset still sounds the same

@@ -158,6 +158,9 @@ function buildTop() {
     Object.fromEntries(tabs.map(m => [m, MODES[m] + (VIEWS[m] ? ` Also: ${VIEWS[m].slice(1).map(v => v + ': ' + MODES[v]).join(' ')}` : '')])), m => `:${MODE_ICONS[m]}: ${m}`));
   const soundBtn = button('', 'Sound: whooshes, hits and blocks in play and in the animate preview, synthesized live (no sound files); off by default in automated browsers', toggleMute, 'tog');
   reg(soundBtn, () => { soundBtn.classList.toggle('on', !muted()); setRich(soundBtn, muted() ? ':volume_off:' : ':waves:'); });
+  VIEW_FX.scale = EFFECT_LEVELS[effectsLevel()];
+  const fxBtn = button('', 'Effects: full, reduced or off. Reduced softens the screen shake, zoom punch and hit jitter and skips speed lines, impact frames and the KO vignette; off also drops the white hit flash. Starts reduced when the system asks for reduced motion. Only changes what you see, never the fight', cycleEffects, 'tog');
+  reg(fxBtn, () => { const v = effectsLevel(); fxBtn.classList.toggle('on', v === 'full'); setRich(fxBtn, v === 'full' ? ':auto_awesome:' : v === 'reduced' ? ':blur_on:' : ':block:'); });
   $('global').replaceChildren(
     grp('edit', 'Edit history', button(':undo:', 'Undo the last edit: character, moves or settings (⌘Z)', undo), button(':redo:', 'Redo the last undone edit (⇧⌘Z)', redo)),
     clipGroup(),
@@ -176,7 +179,7 @@ function buildTop() {
       button(':home:', 'Welcome: what stick2 can do and where to go for each activity, shown once on the first visit (also in ⌘K)', openWelcome),
       button(':info:', 'Docs: how everything works, with live demo fights, and every setting, move flag, input and key explained; searchable (also in ⌘K)', () => openDocs()),
       toggle(':help:', 'Hints: the line of mouse and key help under the view and the frame meter\'s colour legend; off, they show for a few seconds on the first visit to each mode (?)', () => ui.hints, toggleHints),
-      soundBtn, staleButton(), button(':ssid_chart:', 'Debug: the build and engine version, frame rate and the shown fight\'s state, report a bug, ghost, boxes, hud and labels, reset settings, and factory reset', debugPanel, 'bugbtn')));
+      soundBtn, fxBtn, staleButton(), button(':ssid_chart:', 'Debug: the build and engine version, frame rate and the shown fight\'s state, report a bug, ghost, boxes, hud and labels, reset settings, and factory reset', debugPanel, 'bugbtn')));
 }
 
 function resize() {

@@ -1,3 +1,8 @@
+// view effects (a player preference, never a fight setting): 1 full, 0.3 reduced, 0 off. Scales the screen shake,
+// zoom punch and victim jitter; reduced or off also skips speed lines, impact frames and the KO vignette, off the
+// white hit flash. Drawing only: the sim, replays and netplay never read it
+const VIEW_FX = { scale: 1 };
+const EFFECT_LEVELS = { full: 1, reduced: 0.3, off: 0 };
 'use strict';
 // World, part 3 of 4 (after world-items.js): drawing the scene: props, shots, beams, items, limbs, particles, speed lines, impact frames and the full render
 class WorldDraw {
@@ -139,7 +144,7 @@ class WorldDraw {
     const vw = shot?.zoom ? W / shot.zoom : full ? W : this.camW, vh = vw * H / W;
     this.cam += (clamp(mid, vw / 2 - 20, W - vw / 2 + 20) - this.cam) * cfg.camFollow;
     const cx = shot?.zoom ? clamp(shot.x ?? mid, vw / 2 - 20, W - vw / 2 + 20) : full ? W / 2 : this.cam, cy = full && !shot?.zoom ? H / 2 : this.groundY - vh * cfg.camHeight;
-    const s = (shot?.fill ? Math.max : Math.min)(r.w / vw, r.h / vh) * (1 + this.zoom), tr = this.trauma ** 2 * cfg.shake * this.shakeK;
+    const s = (shot?.fill ? Math.max : Math.min)(r.w / vw, r.h / vh) * (1 + this.zoom * VIEW_FX.scale), tr = this.trauma ** 2 * cfg.shake * this.shakeK * VIEW_FX.scale;
     // shakeBias blends the shake from pure random jitter (0) to a kick away from the last hit's point (1), so a big
     // blow recoils the camera off the impact instead of just rattling it - hitPt is set once in onHit and left stale
     // after (trauma decaying to ~0 makes it moot, same as the rest of this formula already relies on trauma gating)
@@ -152,22 +157,22 @@ class WorldDraw {
     ctx.transform(s, 0, 0, s, this.view.ox, this.view.oy);
     (STAGES[this.scen.stage] || STAGES.plain).draw(ctx, this);
     this.drawProps(ctx, 'back');
-    if (cfg.speedLines) this.drawSpeedLines(ctx);
+    if (cfg.speedLines && VIEW_FX.scale >= 1) this.drawSpeedLines(ctx);
     this.drawProps(ctx, 'mid');
     for (const f of this.fighters.filter(f => !f.hidden).sort((a, b) => a.z - b.z)) // far ones first
-      f.draw(ctx, f.freeze > 0 && f === this.victim ? Math.sin(T * 170) * cfg.hitShake : 0);
+      f.draw(ctx, f.freeze > 0 && f === this.victim ? Math.sin(T * 170) * cfg.hitShake * VIEW_FX.scale : 0);
     this.drawItems(ctx);
     this.drawLimbs(ctx);
     this.drawShots(ctx);
     this.drawBeams(ctx);
     this.drawParticles(ctx);
-    if (cfg.impactFrames) this.drawImpact(ctx);
+    if (cfg.impactFrames && VIEW_FX.scale >= 1) this.drawImpact(ctx);
     this.drawProps(ctx, 'front');
     ctx.restore();
     if (cfg.letterbox) { const bh = Math.round(r.h * 0.09); ctx.fillStyle = '#111'; ctx.fillRect(r.x, r.y, r.w, bh); ctx.fillRect(r.x, r.y + r.h - bh, r.w, bh); }
     // koVignette: a dark ring closing in during the round-end pause (koT, already counting down from 2.5s on a KO) -
     // quick fade in, held, fades back out as koT runs out, so it never outlives the pause it belongs to
-    if (cfg.koVignette > 0 && this.koT > 0) {
+    if (cfg.koVignette > 0 && this.koT > 0 && VIEW_FX.scale >= 1) {
       const a = Math.min(1, (2.5 - this.koT) * 4) * Math.min(1, this.koT * 2) * cfg.koVignette;
       const cx2 = r.x + r.w / 2, cy2 = r.y + r.h / 2, ro = Math.hypot(r.w, r.h) / 2;
       const g = ctx.createRadialGradient(cx2, cy2, ro * 0.35, cx2, cy2, ro);
