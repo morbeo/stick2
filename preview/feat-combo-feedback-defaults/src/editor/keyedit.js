@@ -289,7 +289,7 @@ const SPARK_TIPS = { hit: 'Hit spark: the plain sparks and ring when a strike du
   slash: 'Slash: a cut across the point of impact (blades)', blunt: 'Blunt: a flash and chunky bits (clubs, stomps)',
   impact: 'Impact flash: a brighter, wider flash and ring (a dramatic landed hit)', explosion: 'Explosion: a big flash, ring and shower of sparks, with extra screen shake',
   none: 'No spark' };
-const SOUND_TIPS = { '': 'No sound as this key is reached (hits and blocks still sound)', whoosh: 'Sound: a whoosh as this key is reached (swings)',
+const SOUND_TIPS = { '': 'No sound as this key is reached (hits and blocks still sound; a strike with no sound on any key whooshes softly on its first active key)', whoosh: 'Sound: a whoosh as this key is reached (swings)',
   hit: 'Sound: a slap as this key is reached', thud: 'Sound: a low thud as this key is reached (landings, stomps)', block: 'Sound: a sharp block as this key is reached' };
 const KEY_VARS = [{ k: 'e', opts: Object.keys(EASE) }, { k: 'lunge', min: 0, max: 600, step: 10 }];
 // the effect tab (animate): what a special move puts into the world, its shot and its beam (shotedit.js has their parts and specials)
