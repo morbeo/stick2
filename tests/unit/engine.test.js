@@ -1404,3 +1404,12 @@ test('dismemberment, a spine hit: full cleave — everything above comes off as 
   assert.ok(!r.hipHidden && !r.legHidden, 'the hip and legs stay, carrying on into the normal fall');
   assert.equal(r.bad, null, 'no NaN while it falls: ' + r.bad);
 });
+
+test('combo feedback by default: shake and zoom grow along a combo, the fight itself is the same as with them off', () => {
+  const go = cfg => run(`(() => { const w = new World({ a: [0.1, 'punch', 0.15, 'punch', 0.15, 'punch'], b: 'dummy', ax: 330, bx: 372, cfg: ${JSON.stringify(cfg)} }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    let k = 0; for (let i = 0; i < 70; i++) { w.advance(1/60, NOIN); k = Math.max(k, w.shakeK); } return { k, hash: w.stateHash() }; })()`);
+  const on = go({}), off = go({ comboShake: 0, comboZoom: 0 });
+  assert.ok(on.k > 1, 'shake grows along the combo: ' + on.k); assert.equal(off.k, 1);
+  assert.equal(on.hash, off.hash, 'drawing only');
+  assert.equal(run('PRESETS.spring.comboShake + PRESETS.spring.comboZoom'), 0, 'the no-juice presets turn it off');
+});
