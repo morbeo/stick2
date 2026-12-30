@@ -1406,6 +1406,15 @@ test('dismemberment, a spine hit: full cleave — everything above comes off as 
   assert.equal(r.bad, null, 'no NaN while it falls: ' + r.bad);
 });
 
+test('combo feedback by default: shake and zoom grow along a combo, the fight itself is the same as with them off', () => {
+  const go = cfg => run(`(() => { const w = new World({ a: [0.1, 'punch', 0.15, 'punch', 0.15, 'punch'], b: 'dummy', ax: 330, bx: 372, cfg: ${JSON.stringify(cfg)} }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    let k = 0; for (let i = 0; i < 70; i++) { w.advance(1/60, NOIN); k = Math.max(k, w.shakeK); } return { k, hash: w.stateHash() }; })()`);
+  const on = go({}), off = go({ comboShake: 0, comboZoom: 0 });
+  assert.ok(on.k > 1, 'shake grows along the combo: ' + on.k); assert.equal(off.k, 1);
+  assert.equal(on.hash, off.hash, 'drawing only');
+  assert.equal(run('PRESETS.spring.comboShake + PRESETS.spring.comboZoom'), 0, 'the no-juice presets turn it off');
+});
+
 test('layered hit sound: a light hit is the slap alone, a heavy one adds a thud under it, louder with power; a swing whooshes softly', () => {
   const play = move => run(`(() => { const w = new World({ a: [0.1, '${move}'], b: 'dummy', ax: 330, bx: 372 }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false; const snd = [];
     w.sfx = (n, pan, g) => snd.push(n + ':' + g); for (let i = 0; i < 50; i++) w.advance(1/60, NOIN); return snd; })()`);
@@ -1413,7 +1422,8 @@ test('layered hit sound: a light hit is the slap alone, a heavy one adds a thud 
   assert.ok(light.includes('hit:1') && !light.some(s => s.startsWith('thud')), 'jab (power 1): ' + light);
   assert.ok(heavy.includes('hit:1'), 'kick: the slap ' + heavy);
   const thud = heavy.find(s => s.startsWith('thud')); assert.ok(thud && +thud.split(':')[1] > 0 && +thud.split(':')[1] < 1, 'kick (power 1.3): a partial thud ' + heavy);
-  assert.ok(light.includes('whoosh:0.4'), 'a soft whoosh on the swing: ' + light);});
+  assert.ok(light.includes('whoosh:0.4'), 'a soft whoosh on the swing: ' + light);
+});
 
 test('bufferT: a button pressed while a move recovers plays once the fighter is free only if pressed within bufferT of it', () => {
   const moves = (gap, bufferT) => run(`(() => { const w = new World({ a: ['punch', ${gap}, 'punch'], b: 'dummy', ax: 200, bx: 420, cfg: { chains: 'none', bufferT: ${bufferT} } }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;

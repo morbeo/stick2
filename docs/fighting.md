@@ -122,6 +122,8 @@ Scenario: chase jump.
 
 Hit stop, shake and zoom that grow with each combo hit; attacks, or the whole game, speeding up (or slowing) along a combo.
 
+By default a little shake and zoom build along a combo (**comboShake** 0.08, **comboZoom** 0.04 per hit), so the finisher lands bigger. Both are drawing only, softened by the [effects](interface.md#effects) preference. The timing ones (**comboStop**, **comboSpeed**, **comboTime**) stay at 0.
+
 ### In the experiment tab
 
 - **cancel test** compares chain rules on combo fights.
