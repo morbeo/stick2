@@ -88,6 +88,13 @@ Optional, each off by default.
 
 - **Ring out** (`ringOut`, a speed in px/s): a fighter knocked flying into the arena's edge at that speed or more is out, a K.O. whatever its health (RING OUT).
 - **Meter cancel** (`meterCancel`, `cancelCost`): P+K together during your own move, on hit or whiff, spends super meter to end it at once (CANCEL), free to act. Needs the super meter.
+### Guard meter, burst and recoverable health
+
+Optional, each off by default (Guard meter, burst & recoverable health settings).
+
+- **Guard meter** (`guardAt`, `guardDrain`, `guardCrushStun`): blocked damage fills a grey bar. A full one crushes the guard (GUARD CRUSH): no guard, helpless for a moment. It drains while not blocking. Just guards don't fill it.
+- **Burst** (`burst`, `burstCost`, `burstPush`): in hitstun or blockstun on the ground, **G+S** spends super meter to end the stun at once; the attacker staggers and is blown away (BURST). Needs the super meter.
+- **Recoverable health** (`redHealth`, `redDelay`, `redRate`): that fraction of the damage taken is shown light in the health bar and comes back while the fighter is free and untouched for `redDelay` seconds. A K.O. keeps nothing.
 
 ## Combos and cancels
 
