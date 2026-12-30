@@ -112,7 +112,10 @@ class FighterDraw {
     if (overHead && hp > 0) {
       ctx.fillStyle = 'rgba(0,0,0,.1)'; ctx.fillRect(this.x - 18, top - 16, 36, 4);
       ctx.fillStyle = this.col[0]; ctx.fillRect(this.x - 18, top - 16, 36 * this.hp / hp, 4);
+      if (this.red > 0) { ctx.globalAlpha = 0.35; ctx.fillRect(this.x - 18 + 36 * this.hp / hp, top - 16, 36 * this.red / hp, 4); ctx.globalAlpha = 1; } // recoverable health
     }
+    const ga = this.c('guardAt');
+    if (overHead && ga && this.gm > 0) { ctx.fillStyle = '#8a8580'; ctx.fillRect(this.x - 18, top - 5, 36 * Math.min(1, this.gm / ga), 2); } // guard meter
     const da = this.c('dizzyAt');
     if (overHead && da && this.stunM > 0) { ctx.fillStyle = '#e6b422'; ctx.fillRect(this.x - 18, top - 11, 36 * Math.min(1, this.stunM / da), 2); }
     if (overHead && this.c('superMeter')) { const sa = this.c('superAt'), q = sa > 0 ? Math.min(1, this.power / sa) : 1;
