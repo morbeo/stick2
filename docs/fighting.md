@@ -30,6 +30,8 @@ How fights play. Each system here has its own setting group in the side panel.
 | S | U | special |
 | G | L | guard |
 
+**Proximity normals** (optional, `closeRange`, off by default): neutral P or K within that many px of the foe plays the move bound to the **closePunch** / **closeKick** slot instead, if one is bound (animate tab, slots). A button held through a motion already fires the special as it completes, so there is no separate negative-edge setting.
+
 S with a direction is a different special. The motions below play the stick's other four (rush, rising, spin, stomp). The slots are in the editor.
 
 | Input | Special |
