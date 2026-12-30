@@ -74,7 +74,7 @@ class FighterDraw {
     const P = this.body(), fxs = fxNow(this.ch, this.action), aux = { hist: this.poseHist, vx: this.vx, vy: this.vy };
     drawFx(ctx, P, fxs, this.time, true, aux);
     // the hit flash shifts white -> yellow -> red as the combo landing on this fighter grows, so a long string of hits reads hotter
-    if (this.flashT > 0 && this.c('flash')) { const fc = flashCol(this.combo); drawFigure(ctx, this.ch, P, '#111', '#111', 4); drawFigure(ctx, this.ch, P, fc, fc); }
+    if (this.flashT > 0 && this.c('flash') && VIEW_FX.scale > 0) { const fc = flashCol(this.combo); drawFigure(ctx, this.ch, P, '#111', '#111', 4); drawFigure(ctx, this.ch, P, fc, fc); }
     else if (this.dodgeT > 0) { ctx.globalAlpha = 0.4; drawFigure(ctx, this.ch, P, this.col[0], this.col[1]); ctx.globalAlpha = 1; } // air dodge: see-through
     else if (wu < 1) { // streak teleport: hidden while the old body breaks up, then squeezed thin and snapping out to full width
       const u = clamp((wu - 0.35) / 0.4, 0, 1);

@@ -12,7 +12,7 @@ Three rows, the same in every tab:
 
 | Row | What's on it |
 |---|---|
-| menu bar | the tabs · undo / redo · clip / record · replay (edit in the replay tab, stop a loaded replay file) · export / import · search, panel, layout, keys, debug, docs, hints, sound |
+| menu bar | the tabs · undo / redo · clip / record · replay (edit in the replay tab, stop a loaded replay file) · export / import · search, panel, layout, keys, debug, docs, hints, sound, effects |
 | transport | pause, rewind, step back, step, restart, speed, scrub, loop (the same in every mode) |
 | toolbar | the mode's own tools in labelled groups, in the same order on every tab: view, what you work on (scenario, fighters, moves…), the tab's tools, **show** (overlays), **panels** (tables over the stage: click again, × or Esc closes; each tab keeps its own). It keeps to one row: the groups that don't fit hide behind **… n more** at its end, which unfolds every row (click **less** to fold it back; ⌘K **toolbar: all rows** / **one row**) |
 
@@ -269,6 +269,15 @@ Whooshes, hits, thuds and blocks, synthesized live with WebAudio (no sound files
 
 - Only in the live fight and the animate preview; rewinds and replays stay silent.
 - The sound toggle in the top bar mutes them.
+
+## Effects
+
+The effects button in the top bar (or ⌘K **effects: full / reduced / off**) sets how much the screen moves and flashes.
+
+- **full**: every effect the settings ask for.
+- **reduced**: screen shake, zoom punch and hit jitter at 30%; no speed lines, impact frames or KO vignette.
+- **off**: none of those, and no white hit flash.
+- Starts on **reduced** when the system asks for reduced motion. It is your own preference: it only changes what you see, never the fight, replays or online matches.
 
 ## Factory reset
 
