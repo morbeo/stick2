@@ -197,7 +197,10 @@ class WorldDraw {
       [0, 1].forEach(side => this.fighters.filter((f, i) => !f.hidden && i % 2 === side).forEach((f, row) => {
         const x = side === 0 ? r.x + pad : r.x + r.w - pad - bw, y = r.y + pad + row * (bh + gap * 2 + 4), hp = f.c('health'), da = f.c('dizzyAt');
         ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(x, y, bw, bh);
-        if (hp > 0) { const w = bw * clamp(f.hp / hp, 0, 1); ctx.fillStyle = f.col[0]; ctx.fillRect(side === 0 ? x + bw - w : x, y, w, bh); }
+        if (hp > 0) { const w = bw * clamp(f.hp / hp, 0, 1); ctx.fillStyle = f.col[0]; ctx.fillRect(side === 0 ? x + bw - w : x, y, w, bh);
+          if (f.red > 0) { const rw = bw * clamp(f.red / hp, 0, 1); ctx.globalAlpha = 0.35; ctx.fillRect(side === 0 ? x + bw - w - rw : x + w, y, rw, bh); ctx.globalAlpha = 1; } }
+        const ga = f.c('guardAt');
+        if (ga && f.gm > 0) { const w = bw * Math.min(1, f.gm / ga); ctx.fillStyle = '#8a8580'; ctx.fillRect(side === 0 ? x + bw - w : x, y - gap * 0.6, w, gap * 0.4); }
         if (da && f.stunM > 0) { const w = bw * Math.min(1, f.stunM / da); ctx.fillStyle = '#e6b422'; ctx.fillRect(side === 0 ? x + bw - w : x, y + bh + gap * 0.4, w, gap * 0.5); }
         if (f.c('superMeter')) { const sa = f.c('superAt'), q = sa > 0 ? Math.min(1, f.power / sa) : 1, w = bw * q, py = y + bh + gap;
           ctx.fillStyle = 'rgba(0,0,0,.15)'; ctx.fillRect(x, py, bw, gap * 0.5);

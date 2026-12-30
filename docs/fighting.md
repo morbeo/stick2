@@ -82,6 +82,14 @@ The move table shows hits, juggle and the flags.
 
 **Scenarios:** vs guard, vs low guard, parry, specials (S).
 
+### Guard meter, burst and recoverable health
+
+Optional, each off by default (Guard meter, burst & recoverable health settings).
+
+- **Guard meter** (`guardAt`, `guardDrain`, `guardCrushStun`): blocked damage fills a grey bar. A full one crushes the guard (GUARD CRUSH): no guard, helpless for a moment. It drains while not blocking. Just guards don't fill it.
+- **Burst** (`burst`, `burstCost`, `burstPush`): in hitstun or blockstun on the ground, **G+S** spends super meter to end the stun at once; the attacker staggers and is blown away (BURST). Needs the super meter.
+- **Recoverable health** (`redHealth`, `redDelay`, `redRate`): that fraction of the damage taken is shown light in the health bar and comes back while the fighter is free and untouched for `redDelay` seconds. A K.O. keeps nothing.
+
 ## Combos and cancels
 
 ### Ways to combo
