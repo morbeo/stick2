@@ -634,6 +634,7 @@ Optional crowd-fight rules for the 2.5D belt, each off by default (Beat 'em up s
 | `backAttack` | off | P+K while free on the floor: turn to the nearest foe behind (if any) and spin, hitting around you |
 | `backAttackCost` | 4 | Health the back attack costs; it never takes the last point |
 | `food` | 0 (off) | Chance (0-1) that a K.O.'d foe or a destroyed prop drops food |
+| `foodPickup` | walk | `walk`: walk over food while hurt. `button`: P+G over it, like a weapon (before a weapon pickup or a throw) |
 | `foodHeal` | 25 | Health eaten food gives back. Walk over it while hurt; at full health it stays for later |
 | `weaponUses` | 0 (unlimited) | Swings a weapon lasts, hit or miss, before it breaks (BREAK): ammo |
 | `flyZ` | 1 | Depth reach of a flying body (× `zReach`) for **flyHits**: 2 lets a thrown foe bowl over a crowd spread over the belt |
@@ -669,6 +670,7 @@ moves: {
 ```
 
 - Only one slot: `{ "attackSlots": 1 }` - enemies take turns, one at a time.
+- Food you pick up: `{ "food": 0.5, "foodPickup": "button" }` - P+G over the drumstick eats it.
 - Ammo only: `{ "weapon": "random", "weaponUses": 3 }` - three swings, then pick up the next one.
 
 ## Stances and styles

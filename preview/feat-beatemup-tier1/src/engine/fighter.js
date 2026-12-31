@@ -221,7 +221,7 @@ class Fighter {
     if (this.buffer && this.squatT > 0 && inp.up && this.buffer.b !== 'stance' && this.c('plane') === '2d') this.squatT = 0;
     if (this.buffer && this.free && this.squatT <= 0 && this.face * this.dir > 0 && this.dodgeT <= 0) { // not mid turn or air dodge
       const { b } = this.buffer;
-      if (b === 'throw' && !a0 && this.grounded && this.w.items && this.weaponGrab()) this.buffer = null;
+      if (b === 'throw' && !a0 && this.grounded && (this.c('foodPickup') === 'button' && this.w.food?.length && this.w.eatFood(this) || this.w.items && this.weaponGrab())) this.buffer = null;
     }
     if (this.buffer && this.free && this.squatT <= 0 && this.face * this.dir > 0 && this.dodgeT <= 0) {
       const { b, motion } = this.buffer, fresh = !this.action || this.action.m.hurt;
