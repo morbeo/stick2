@@ -47,6 +47,18 @@ class WorldDraw {
       ctx.restore();
     }
   }
+  // food (food setting): a drumstick, procedural (a bone and a round of meat), bobbing a little until eaten
+  drawFood(ctx) {
+    for (const fd of this.food) {
+      const y = fd.y + fd.z * ZS + (fd.vy ? 0 : Math.sin(fd.t * 5) * 1.5);
+      ctx.save(); ctx.translate(fd.x, y);
+      ctx.strokeStyle = '#e8e2d0'; ctx.lineWidth = 3; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(2, -2); ctx.lineTo(10, -8); ctx.stroke();
+      ctx.fillStyle = '#b5562a'; ctx.strokeStyle = '#6e2f12'; ctx.lineWidth = 1.5;
+      ctx.beginPath(); ctx.ellipse(-3, 0, 7, 5, -0.6, 0, Math.PI * 2); ctx.fill(); ctx.stroke();
+      ctx.restore();
+    }
+  }
   drawItems(ctx) {
     for (const it of this.items) {
       const lie = it.rest ? -2 : 0; // lying: its thickness above the floor line
@@ -162,6 +174,7 @@ class WorldDraw {
     for (const f of this.fighters.filter(f => !f.hidden).sort((a, b) => a.z - b.z)) // far ones first
       f.draw(ctx, f.freeze > 0 && f === this.victim ? Math.sin(T * 170) * cfg.hitShake * VIEW_FX.scale : 0);
     this.drawItems(ctx);
+    this.drawFood(ctx);
     this.drawLimbs(ctx);
     this.drawShots(ctx);
     this.drawBeams(ctx);
