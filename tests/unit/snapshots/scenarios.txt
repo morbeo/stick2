@@ -69,6 +69,7 @@ ai 1v3         hits 4 blocks 0 hp 62.8 100.0 x 296 139
 ai 3-way       hits 9 blocks 0 hp 82.0 82.5 x 447 377
 ai free-for-all hits 12 blocks 0 hp 38.2 78.8 x 272 184
 ai vs waves    hits 4 blocks 0 hp 83.8 76.1 x 610 748
+ai street brawl hits 4 blocks 0 hp 83.8 76.1 x 610 750
 ai survival    hits 5 blocks 0 hp 44.4 50.0 x 532 436
 ai rumble      hits 13 blocks 0 hp 57.5 76.2 x 275 623
 sandwich       hits 5 blocks 0 hp 100.0 77.4 x 330 637
