@@ -201,6 +201,17 @@ class Fighter {
     if (this.heldBy) this.held(dt, inp);
     if (this.taking) this.reach(dt);
 
+    // back attack (backAttack setting): P+K together while free on the floor turns to the nearest foe behind and spins (the
+    // character's backAttack move, else its wide qcb kick), paid in health but never the last point
+    if (c('backAttack') && inp.punch && inp.kick && !(this.prevIn.punch && this.prevIn.kick) && !this.action && this.free && this.grounded && !this.heldBy && this.hp > 1) {
+      const mv = this.ch.moves.backAttack ? 'backAttack' : this.binds?.qcbKick;
+      if (mv && this.ch.moves[mv] && this.allowed(mv)) {
+        const behind = this.w.foes(this).filter(o => (o.x - this.x) * this.dir < 0 && Math.abs(o.x - this.x) < 220 && Math.abs(o.z - this.z) <= c('zReach') * 3);
+        if (behind.length) this.dir = -this.dir;
+        this.hp = Math.max(1, this.hp - c('backAttackCost')); this.buffer = null;
+        this.start(mv); this.say('BACK ATTACK');
+      }
+    }
     // start a move, or chain into the next one once the current move's active frames are over
     const a0 = this.action;
     if (this.buffer?.b === 'stance' && this.free && !a0 && this.stanceOk(this.buffer.to)) {
@@ -210,7 +221,7 @@ class Fighter {
     if (this.buffer && this.squatT > 0 && inp.up && this.buffer.b !== 'stance' && this.c('plane') === '2d') this.squatT = 0;
     if (this.buffer && this.free && this.squatT <= 0 && this.face * this.dir > 0 && this.dodgeT <= 0) { // not mid turn or air dodge
       const { b } = this.buffer;
-      if (b === 'throw' && !a0 && this.grounded && this.w.items && this.weaponGrab()) this.buffer = null;
+      if (b === 'throw' && !a0 && this.grounded && (this.c('foodPickup') === 'button' && this.w.food?.length && this.w.eatFood(this) || this.w.items && this.weaponGrab())) this.buffer = null;
     }
     if (this.buffer && this.free && this.squatT <= 0 && this.face * this.dir > 0 && this.dodgeT <= 0) {
       const { b, motion } = this.buffer, fresh = !this.action || this.action.m.hurt;
@@ -253,6 +264,7 @@ class Fighter {
     if (c('meterCancel') && c('superMeter') && pk && !wasPk && this.action && !this.action.m.hurt && !this.heldBy && this.power >= c('cancelCost')) {
       this.power -= c('cancelCost'); this.action = null; this.buffer = null; this.say('CANCEL'); this.flashT = 0.06;
     }
+    if (this.ch.weapon && this.usesLeft === 0 && !this.action) this.snapWeapon(); // out of uses (weaponUses): the last swing is over
     // burst: G+S in ground hitstun or blockstun, paid in super meter: free at once, the attacker reels away
     if (c('burst') && c('superMeter') && this.hurtT > 0 && !this.kd && !this.ko && !this.heldBy && this.power >= c('burstCost') && inp.guard && inp.special && !(this.prevIn.guard && this.prevIn.special)) this.burstOut();
     if (this.blockT > 0 && !this.heldBy) {

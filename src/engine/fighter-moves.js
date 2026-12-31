@@ -127,6 +127,7 @@ class FighterMoves {
     const name = typeof m === 'string' ? m : Object.keys(ms).find(k => ms[k] === m) || Object.keys(WEAPON_MOVES).find(k => WEAPON_MOVES[k] === m) || '';
     this.action = { m: mv, name, i: 0, t: 0, from: { ...this.target }, fromMul: Object.fromEntries(KEY_MULS.map(p => [p, { ...this.mul[p] }])), hit: false, hits: [] };
     if (mv.charge) this.action.chargeBtn = this.inp.punch ? 'punch' : this.inp.kick ? 'kick' : this.inp.special ? 'special' : null;
+    if (this.ch.weapon && WEAPON_MOVES[name] && this.usesLeft > 0) this.usesLeft--; // a swing spends one use (weaponUses); it snaps once the swing ends
     if (mv.super) this.power = 0; // spends the meter the instant the super starts
     if (!mv.hurt) { this.w.ev(this, 'move', name); if (name) this.moveCount[name] = (this.moveCount[name] || 0) + 1; }
     if (this.action.m.roll || this.action.m.vault) this.passT = this.invT = this.c('rollInv'); // a roll or vault: through fighters and untouchable a moment
@@ -142,15 +143,16 @@ class FighterMoves {
   }
 
   // ---------- weapons (see WEAPONS): held = the character compiled with the weapon bone (armed) ----------
-  wield(type) { this.setChar(armed(this.ch0, type)); this.weaponDur = WEAPONS[type].durability; }
+  wield(type) { this.setChar(armed(this.ch0, type)); this.weaponDur = WEAPONS[type].durability; this.usesLeft = this.c('weaponUses') || Infinity; } // weaponUses: swings it lasts (ammo)
   get weapon() { return WEAPONS[this.ch.weapon]; }
   // a clash or a landed hit wears a breakable weapon down (durability); at 0 it snaps and is gone — not dropped,
   // there being nothing simple left to show lying on the floor, unlike a destroyed prop's debris
   wearWeapon(n = 1) {
     if (!this.ch.weapon || !this.weapon.breakable) return;
     this.weaponDur -= n;
-    if (this.weaponDur <= 0) { const at = this.weaponAt(); this.w.spark(this.weapon.cls === 'slash' ? 'slash' : 'blunt', [at.x, at.y], this.z, this.dir); this.setChar(this.ch0); this.say('BREAK'); }
+    if (this.weaponDur <= 0) this.snapWeapon();
   }
+  snapWeapon() { const at = this.weaponAt(); this.w.spark(this.weapon.cls === 'slash' ? 'slash' : 'blunt', [at.x, at.y], this.z, this.dir); this.setChar(this.ch0); this.say('BREAK'); }
   // where the held weapon's bones are, as a lying item would be: its centre and angle
   weaponAt() {
     const P = this.body(), b = this.ch.by.weapon, o = P[b.parent], e = P[this.ch.by.weaponTip ? 'weaponTip' : 'weapon'];

@@ -70,7 +70,7 @@ class World {
       { team: sp.team ?? i }));
     [this.a, this.b] = this.fighters;
     // weapons: one per fighter from the settings (on the floor in front, or in hand), plus the scenario's (items, aw / bw / more[].w = held)
-    this.items = []; this.shots = []; this.beams = []; this.limbs = [];
+    this.items = []; this.shots = []; this.beams = []; this.limbs = []; this.food = [];
     this.props = (s.props || []).map(p => ({ type: p.type, x: p.x, z: p.z || 0, hp: PROPS[p.type].hp, bendT: 0, bendDir: 0, lift: 0, vx: 0, vlift: 0 }));
     // the random pool: the built-in arsenal, minus the synthetic 'limb' (a severed-limb weapon, never a starting pick)
     // and 'lightsaber' (a bonus weapon, picked on purpose, not handed out at random) — named explicitly, not by
@@ -270,6 +270,9 @@ class World {
     for (const l of landed) if (!l.a.m.throw) this.onHit(l.f, l.o, l.h, l.m, l.o.defend(l.f, l.a.m, l.key));
     for (const l of landed) if (l.a.m.throw && l.f.action === l.a && (l.o.free || l.a.m.catchFly && l.o.kd === 'fly') && !l.o.heldBy) l.f.seize(l.o);
     this.updateProps(h);
+    // food: a foe going down may drop some (once per fighter); the player (a) never drops it for its enemies
+    if (cfg.food > 0) for (const f of fs) if (f.ko && !f.dropped && f !== this.a) { f.dropped = true; this.maybeFood(f.x, f.z); }
+    this.updateFood(h);
     // push apart by the bodies' extents (unless someone is knocked down, or held in a throw: pinned at its spot), then face the nearest foe
     for (let i = 0; i < fs.length; i++) for (let j = i + 1; j < fs.length; j++) {
       const a = fs[i], b = fs[j], d = b.x - a.x;
@@ -283,7 +286,7 @@ class World {
         const flier = a.kd === 'fly' ? a : b, still = flier === a ? b : a;
         if (!still.kd && !flier.flyHit.includes(still.id) && (cfg.flyChain || !flier.flyHit.length) &&
           Math.hypot(flier.vx, flier.vy) >= cfg.flyMinSpeed &&
-          Math.abs(d) < need && Math.abs(a.y - b.y) < 60 && Math.abs(a.z - b.z) < cfg.zReach) this.flyClip(flier, still);
+          Math.abs(d) < need && Math.abs(a.y - b.y) < 60 && Math.abs(a.z - b.z) < cfg.zReach * (cfg.flyZ || 1)) this.flyClip(flier, still);
         continue;
       }
       if (Math.abs(d) < need && Math.abs(a.y - b.y) < 60 && Math.abs(a.z - b.z) < cfg.zReach && !a.kd && !b.kd && a.heldBy !== b && b.heldBy !== a) {

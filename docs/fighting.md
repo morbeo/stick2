@@ -17,6 +17,7 @@ How fights play. Each system here has its own setting group in the side panel.
 | [Falls](#falls) | ragdoll and pose falls |
 | [Body and movement](#body-and-movement) | foot planting, idle and walk |
 | [Planes: 2D and 2.5D](#planes-2d-and-25d) | lanes, depth, dashes |
+| [Beat 'em up](#beat-em-up) | attack slots, back attack, food, weapon ammo, crowd throws, depth-wide moves |
 | [Stances and styles](#stances-and-styles) | second stances, fighting-style moves |
 
 ## Buttons, guard and damage
@@ -621,6 +622,56 @@ The **plane** setting (lanes and belt are 2.5D):
 - **Run:** hold on after a dash.
 - **AI:** lines up in depth and sidesteps.
 - **2.5D test** in the experiment tab runs every plane on sidestep, flip, dash and AI fights.
+
+## Beat 'em up
+
+Optional crowd-fight rules for the 2.5D belt, each off by default (Beat 'em up settings). The **street brawl** scenario (palette: `street brawl`, or `ai street brawl` to watch) turns them all on with endless waves.
+
+| Setting | Default | Does |
+|---|---|---|
+| `attackSlots` | 0 (off) | At most this many AI fighters close in on one target at a time; the rest wait |
+| `waitRange` | 170 | How far (px) a waiting AI stays off its target; on the belt the waiters fan out in front and behind |
+| `backAttack` | off | P+K while free on the floor: turn to the nearest foe behind (if any) and spin, hitting around you |
+| `backAttackCost` | 4 | Health the back attack costs; it never takes the last point |
+| `food` | 0 (off) | Chance (0-1) that a K.O.'d foe or a destroyed prop drops food |
+| `foodPickup` | walk | `walk`: walk over food while hurt. `button`: P+G over it, like a weapon (before a weapon pickup or a throw) |
+| `foodHeal` | 25 | Health eaten food gives back. Walk over it while hurt; at full health it stays for later |
+| `weaponUses` | 0 (unlimited) | Swings a weapon lasts, hit or miss, before it breaks (BREAK): ammo |
+| `flyZ` | 1 | Depth reach of a flying body (× `zReach`) for **flyHits**: 2 lets a thrown foe bowl over a crowd spread over the belt |
+
+- **Back attack** plays the character's own `backAttack` move if it has one, else the move bound to its ↓↙← K slot (`spin` on the stick), so a custom character can give it a move of its own.
+- **Depth-wide moves:** a move's `wide` flag can be a number, the multiple of `zReach` it reaches in depth (`wide: 2`); `wide: true` stays 3×.
+- Food is procedural (a drumstick), like everything else, and is rolled from the fight's seeded random only when `food` is above 0, so replays and netplay stay in sync.
+
+**Examples**
+
+A settings JSON (side panel import, embed `cfg`, or a scenario's `cfg`) for a Golden Axe-style street fight:
+
+```json
+{ "plane": "belt", "attackSlots": 2, "backAttack": true, "backAttackCost": 4,
+  "food": 0.35, "foodHeal": 25, "weaponUses": 8, "weapon": "random",
+  "flyHits": true, "flyZ": 2 }
+```
+
+A scenario with it (src/engine/brain.js):
+
+```js
+'street brawl': { a: 'human', b: 'ai', waves: true,
+  props: [{ type: 'crate', x: 180 }, { type: 'chair', x: 420, z: -30 }],
+  cfg: { plane: 'belt', attackSlots: 2, backAttack: true, food: 0.35, weaponUses: 8, flyHits: true, flyZ: 2 } },
+```
+
+A character's own back attack and a move that sweeps the whole belt (character JSON):
+
+```js
+moves: {
+  backAttack: attack({ power: 1.4, damage: 9, hit: ['fh', 'bh'], height: 'mid', knock: 260, wide: 4 }, /* keys */),
+}
+```
+
+- Only one slot: `{ "attackSlots": 1 }` - enemies take turns, one at a time.
+- Food you pick up: `{ "food": 0.5, "foodPickup": "button" }` - P+G over the drumstick eats it.
+- Ammo only: `{ "weapon": "random", "weaponUses": 3 }` - three swings, then pick up the next one.
 
 ## Stances and styles
 

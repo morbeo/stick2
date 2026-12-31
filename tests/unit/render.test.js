@@ -310,3 +310,11 @@ test('effects level (VIEW_FX): off removes the shake and zoom punch from the vie
   assert.ok(d(r.full) > d(r.red) && d(r.red) > 0, `full ${d(r.full)} > reduced ${d(r.red)} > 0`);
   assert.ok(r.same, 'drawing at any level leaves the fight as it was');
 });
+
+test('food draws without NaN, falling and lying (bobbing)', () => {
+  const r = JSON.parse(run(`(() => { const w = new World({ a: 'dummy', b: 'dummy', ax: 200, bx: 600, cfg: { food: 1 } }, {}, 7), { ctx, st } = stubCtx(); w.loop = false;
+    w.maybeFood(400, 20); const n0 = st.calls;
+    for (let i = 0; i < 60; i++) { w.advance(1/60, NOIN); w.drawFood(ctx); }
+    return JSON.stringify({ drew: st.calls > n0, left: w.food.length, bad: st.bad }); })()`));
+  assert.ok(r.drew); assert.equal(r.left, 1, 'nobody hurt: it stays'); assert.deepEqual(r.bad, []);
+});

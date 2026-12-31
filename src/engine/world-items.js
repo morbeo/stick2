@@ -1,6 +1,32 @@
 'use strict';
 // World, part 2 of 4 (after world.js): weapons on the ground and in flight, flying limbs, props, projectiles and beams
 class WorldItems {
+  // ---------- food (food setting): dropped by a K.O.'d foe or a destroyed prop, eaten by walking over it ----------
+  // only rolls the world's random when food > 0, so a fight with it off plays exactly as before
+  maybeFood(x, z) {
+    const k = this.cfg.food;
+    if (k > 0 && this.rand() < k) this.food.push({ x: clamp(x, 30, W - 30), y: this.groundY - 40, z, vy: -220, t: 0 });
+  }
+  // the food a fighter stands over, eaten if it is hurt and free: true when it ate
+  eatFood(f) {
+    const cfg = this.cfg, i = this.food.findIndex(fd => fd.t >= 0.3 && Math.abs(f.x - fd.x) < 28 && Math.abs(f.z - fd.z) <= cfg.zReach * 1.5); // 0.3 s: let it land first
+    if (i < 0 || f.ko || !f.free || !f.grounded || f.hp >= cfg.health) return false;
+    this.food.splice(i, 1);
+    f.hp = Math.min(cfg.health, f.hp + cfg.foodHeal); f.say(`+${cfg.foodHeal}`); this.ev(f, 'food', cfg.foodHeal);
+    return true;
+  }
+  updateFood(h) {
+    if (!this.food.length) return;
+    const cfg = this.cfg;
+    for (const fd of this.food) {
+      fd.t += h;
+      if (fd.vy || fd.y < this.groundY - 4) { fd.vy += cfg.gravity * h; fd.y += fd.vy * h; if (fd.y >= this.groundY - 4) { fd.y = this.groundY - 4; fd.vy = 0; } }
+    }
+    // walk mode: eaten by the first fighter standing on it who is hurt and free (at full health it stays for later);
+    // button mode (foodPickup: 'button'): only P+G over it eats it (Fighter.update, via eatFood)
+    if (cfg.foodPickup === 'button') return;
+    for (const f of this.fighters) if (this.eatFood(f)) break;
+  }
   updateItems(h) {
     const cfg = this.cfg;
     for (const it of this.items) if (!it.rest) {
@@ -98,6 +124,7 @@ class WorldItems {
     if (gone.length) {
       for (const p of gone) {
         this.dust(p.x, this.groundY, 1.5, p.z);
+        this.maybeFood(p.x, p.z);
         this.items.push({ type: p.type, kind: 'prop', x: p.x, y: this.groundY - 2, z: p.z, rot: 0, vx: 0, vy: 0, spin: 0, live: false, rest: true });
       }
       this.props = this.props.filter(p => !gone.includes(p));

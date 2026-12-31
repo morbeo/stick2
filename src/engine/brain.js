@@ -140,11 +140,31 @@ class Brain {
     if (!t || f.special(t) !== n) return false;
     this.q = SCHEME_INPUTS[t].slice(); this.qt = 0; return true;
   }
+  // waiting for an attack slot: keep about waitRange off the target, and on the belt fan out in depth by rank
+  hold(f, o, dist, rank) {
+    const R = f.c('waitRange');
+    if (dist < R - 30) { this.plan = 'out'; return; }
+    if (dist > R + 50) { this.plan = 'in'; return; }
+    if (f.c('plane') === 'belt') {
+      const want = o.z + (rank % 2 ? 1 : -1) * f.c('zReach') * 2.5, dz = want - f.z;
+      if (Math.abs(dz) > f.c('zReach')) this.plan = dz < 0 ? 'zin' : 'zout';
+    }
+    this.t = Math.min(this.t, 0.15); // re-check soon: a slot may free up
+  }
   think(f, o, dist) {
     const r = this.rand(), L = this.skill(f), S = styleOf(f);
     this.t = this.rand(...L.think); // reaction time
     this.plan = null;
     if (!f.free) return;
+    // attack slots (attackSlots setting): only the nearest few AI fighters on a target close in; the rest hang back at
+    // waitRange, spread out in front of and behind it on the belt, and step in as a slot frees up
+    const slots = f.c('attackSlots');
+    if (slots > 0 && !o.kd) {
+      const w = f.w, pack = w.fighters.filter((g, i) => g.team === f.team && !g.ko && w.ctl[i] instanceof Brain && w.nearestFoe(g) === o)
+        .sort((g, k) => Math.abs(g.x - o.x) - Math.abs(k.x - o.x) || g.id - k.id);
+      const rank = pack.indexOf(f);
+      if (rank >= slots) { this.hold(f, o, dist, rank); return; }
+    }
     // 2.5D: line up in depth first (belt: walk, lanes: sidestep), and sometimes sidestep an attack coming in
     const plane = f.c('plane'), dz = o.z - f.z;
     if (plane !== '2d' && !o.kd && idle(f) && Math.abs(dz) > f.c('zReach') * 0.7) {
@@ -297,6 +317,11 @@ const BASE_SCENARIOS = {
   // endless waves (Waves settings): enemies keep coming, wave after wave
   'endless waves': { a: 'human', b: 'ai', waves: true },
   'ai vs waves': { a: 'ai', b: 'ai', waves: true },
+  // beat 'em up (Beat 'em up settings): waves on the depth belt with attack slots, back attack, food, weapon ammo and a crowd you can throw bodies into
+  'street brawl': { a: 'human', b: 'ai', waves: true, props: [{ type: 'crate', x: 180 }, { type: 'crate', x: 620, z: 30 }, { type: 'chair', x: 420, z: -30 }],
+    cfg: { plane: 'belt', attackSlots: 2, backAttack: true, food: 0.35, weaponUses: 8, flyHits: true, flyZ: 2, weapon: 'random' } },
+  'ai street brawl': { a: 'ai', b: 'ai', waves: true, props: [{ type: 'crate', x: 180 }, { type: 'crate', x: 620, z: 30 }],
+    cfg: { plane: 'belt', attackSlots: 2, backAttack: true, food: 0.35, weaponUses: 8, flyHits: true, flyZ: 2 } },
   // one-vs-many power fantasy: survival's own spawn-every-survEvery-seconds-while-under-survMax (and almost at once if
   // it ever hits zero) with survHp 0 (an enemy's own tip: "every enemy falls to one hit, all along") and no growth
   // over time or kills - mixed, passive (turtle) mooks against a player who shrugs off every hit (inv nodamage:

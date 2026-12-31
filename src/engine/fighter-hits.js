@@ -7,7 +7,7 @@ class FighterHits {
   strike(foes, out) {
     const c = k => this.c(k), a = this.action, ss = a?.m.keys[a.i].active ? this.strikeShapes(a.m) : [];
     const otg = c('otg') === 'all' || c('otg') === 'flagged' && a?.m.otg;
-    if (ss.length) for (const o of foes) if (!a.hits.includes(o) && Math.abs(o.z - this.z) <= c('zReach') * (a.m.wide ? 3 : 1)) {
+    if (ss.length) for (const o of foes) if (!a.hits.includes(o) && Math.abs(o.z - this.z) <= c('zReach') * (a.m.wide === true ? 3 : a.m.wide || 1)) {
       if (a.m.height === 'high' && o.crouching) continue; // highs pass over a crouching fighter
       const air = !!o.kd || !o.grounded;
       if (a.m.hits && !o.kd && !a.m.hits.includes(!o.grounded ? 'air' : o.crouching ? 'crouch' : 'stand')) continue; // the move's hits: the states it can hit
