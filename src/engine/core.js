@@ -205,6 +205,7 @@ const SCHEMA = [
   { k: 'backAttack', v: false, tip: 'Back attack: P+K together while free on the floor turns to the nearest foe behind you (if any) and plays a wide spin that hits around you. Costs backAttackCost health.' },
   { k: 'backAttackCost', v: 4, min: 0, max: 30, step: 1, tip: 'Health a back attack costs. It never takes the last point: it can\'t K.O. yourself.' },
   { k: 'food', v: 0, min: 0, max: 1, step: 0.05, tip: 'Chance (0-1) that a K.O.\'d foe or a destroyed prop drops food. Walk over it to eat it. 0 = off.' },
+  { k: 'foodPickup', v: 'walk', opts: ['walk', 'button'], tip: 'How food is eaten.', optTips: { walk: 'Walk over it while hurt.', button: 'P+G over it, like picking up a weapon (it comes before the weapon or throw).' } },
   { k: 'foodHeal', v: 25, min: 1, max: 100, step: 1, tip: 'Health a piece of food gives back (never above full).' },
   { k: 'weaponUses', v: 0, min: 0, max: 30, step: 1, tip: 'Swings a picked-up weapon lasts, hit or miss, before it breaks (ammo). 0 = unlimited (breakable weapons still wear out by durability).' },
   { k: 'flyMinSpeed', v: 200, min: 0, max: 800, step: 20, tip: "A flying body needs at least this much speed (px/s) to clip anyone - so a weak pop-up doesn't bowl over a crowd, only a real launch does." },

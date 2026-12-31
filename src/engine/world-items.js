@@ -7,6 +7,14 @@ class WorldItems {
     const k = this.cfg.food;
     if (k > 0 && this.rand() < k) this.food.push({ x: clamp(x, 30, W - 30), y: this.groundY - 40, z, vy: -220, t: 0 });
   }
+  // the food a fighter stands over, eaten if it is hurt and free: true when it ate
+  eatFood(f) {
+    const cfg = this.cfg, i = this.food.findIndex(fd => fd.t >= 0.3 && Math.abs(f.x - fd.x) < 28 && Math.abs(f.z - fd.z) <= cfg.zReach * 1.5); // 0.3 s: let it land first
+    if (i < 0 || f.ko || !f.free || !f.grounded || f.hp >= cfg.health) return false;
+    this.food.splice(i, 1);
+    f.hp = Math.min(cfg.health, f.hp + cfg.foodHeal); f.say(`+${cfg.foodHeal}`); this.ev(f, 'food', cfg.foodHeal);
+    return true;
+  }
   updateFood(h) {
     if (!this.food.length) return;
     const cfg = this.cfg;
@@ -14,14 +22,10 @@ class WorldItems {
       fd.t += h;
       if (fd.vy || fd.y < this.groundY - 4) { fd.vy += cfg.gravity * h; fd.y += fd.vy * h; if (fd.y >= this.groundY - 4) { fd.y = this.groundY - 4; fd.vy = 0; } }
     }
-    // eaten: the first fighter standing on it who is hurt and free (a full-health fighter leaves it for later, like the classics)
-    this.food = this.food.filter(fd => {
-      if (fd.t < 0.3) return true; // let it land first
-      const f = this.fighters.find(f => !f.ko && f.free && f.grounded && f.hp < cfg.health && Math.abs(f.x - fd.x) < 28 && Math.abs(f.z - fd.z) <= cfg.zReach * 1.5);
-      if (!f) return true;
-      f.hp = Math.min(cfg.health, f.hp + cfg.foodHeal); f.say(`+${cfg.foodHeal}`); this.ev(f, 'food', cfg.foodHeal);
-      return false;
-    });
+    // walk mode: eaten by the first fighter standing on it who is hurt and free (at full health it stays for later);
+    // button mode (foodPickup: 'button'): only P+G over it eats it (Fighter.update, via eatFood)
+    if (cfg.foodPickup === 'button') return;
+    for (const f of this.fighters) if (this.eatFood(f)) break;
   }
   updateItems(h) {
     const cfg = this.cfg;
