@@ -20,6 +20,14 @@ test('food: dropped food heals a hurt fighter walking over it; food 0 never drop
   assert.equal(go(0), '0 50 0');
 });
 
+test('food pickup by button: walking over it does nothing, P+G over it eats it', () => {
+  const go = a => run(`(() => { const w = new World({ a: ${a}, b: 'dummy', ax: 300, bx: 600, cfg: { food: 1, foodHeal: 25, foodPickup: 'button' } }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
+    w.a.hp = 50; w.maybeFood(w.a.x, w.a.z);
+    for (let i = 0; i < 60; i++) w.advance(1/60, NOIN); return [w.a.hp, w.food.length].join(' '); })()`);
+  assert.equal(go("'dummy'"), '50 1', 'standing on it: not eaten');
+  assert.equal(go("[0.5, 'punch+guard']"), '75 0', 'P+G: eaten');
+});
+
 test('weapon uses: a weapon snaps after weaponUses swings; unlimited by default', () => {
   const go = cfg => run(`(() => { const w = new World({ a: ['punch', 0.6, 'punch', 0.6, 'punch'], aw: 'bat', b: 'dummy', ax: 300, bx: 600, cfg: ${JSON.stringify(cfg)} }, {}, 7, [CHARS.stick, CHARS.stick]); w.loop = false;
     for (let i = 0; i < 150; i++) w.advance(1/60, NOIN); return w.a.ch.weapon || 'none'; })()`);
