@@ -33,7 +33,7 @@
     "test:editor": "node tests/browser/editor-flow.js"
   },
   "dependencies": {
-    "discord.js": "^14.28.1"
+    "discord.js": "^14.29.0"
   },
   "devDependencies": {
     "@eslint/js": "^10.0.1",
